@@ -2,25 +2,34 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreConteoRequest;
 use App\Models\ConteoMembresia;
 use App\Models\Iglesia;
 use App\Models\User;
+use App\Services\RegistroMembresiaService;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ConteoController extends Controller
 {
-    private function obtenerResumenCompuerta(): array
+    private const IGLESIAS_DISTRITALES_ESPERADAS = 24;
+
+    private function obtenerResumenCompuerta(User $user): array
     {
         $cortes = ConteoMembresia::query()
-            ->whereIn('estado', ['cerrado', 'validado'])
+            ->visiblesPara($user)
+            ->where('estado', 'validado')
             ->select(
                 'anio',
                 'mes',
-                DB::raw('COUNT(DISTINCT iglesia_id) as iglesias_reportadas'),
+                DB::raw('GROUP_CONCAT(iglesia_id) as iglesias_incluidas'),
                 DB::raw('MAX(CASE WHEN es_sintetico = 1 THEN 1 ELSE 0 END) as contiene_sinteticos'),
             )
             ->groupBy('anio', 'mes')
@@ -39,18 +48,33 @@ class ConteoController extends Controller
             }
         }
 
-        $coberturaCompleta = $cortes->isNotEmpty()
-            && $cortes->every(fn ($corte): bool => (int) $corte->iglesias_reportadas === 24);
+        $iglesiasPorMes = $cortes->map(function (ConteoMembresia $corte): array {
+            $iglesias = array_map('intval', explode(',', $corte->iglesias_incluidas));
+            sort($iglesias, SORT_NUMERIC);
+
+            return $iglesias;
+        });
+        $esDistrital = $user->hasAccesoDistrito();
+        $iglesiasReferencia = $esDistrital
+            ? ($iglesiasPorMes->first() ?? [])
+            : $this->iglesiasPermitidas($user)->modelKeys();
+        sort($iglesiasReferencia, SORT_NUMERIC);
+
+        $iglesiasEsperadas = $esDistrital ? self::IGLESIAS_DISTRITALES_ESPERADAS : count($iglesiasReferencia);
+        $coberturaCompleta = $iglesiasEsperadas > 0 && $iglesiasPorMes->isNotEmpty()
+            && count(array_unique($iglesiasReferencia)) === $iglesiasEsperadas
+            && count($iglesiasReferencia) === $iglesiasEsperadas
+            && $iglesiasPorMes->every(fn (array $iglesias): bool => $iglesias === $iglesiasReferencia);
         $contieneSinteticos = $cortes->contains(
             fn ($corte): bool => (bool) $corte->contiene_sinteticos
         );
-        $aprobadaEstructural = $cortes->count() >= 36 && $serieContinua && $coberturaCompleta;
+        $aprobadaEstructural = $cortes->count() >= 20 && $serieContinua && $coberturaCompleta;
         $primerCorte = $cortes->first();
         $ultimoCorte = $cortes->last();
 
         return [
             'total_meses' => $cortes->count(),
-            'requerido' => 36,
+            'requerido' => 20,
             'serie_continua' => $serieContinua,
             'cobertura_completa' => $coberturaCompleta,
             'contiene_sinteticos' => $contieneSinteticos,
@@ -58,14 +82,15 @@ class ConteoController extends Controller
             'aprobada_validacion_real' => $aprobadaEstructural && ! $contieneSinteticos,
             'primer_periodo' => $primerCorte ? "{$primerCorte->mes}/{$primerCorte->anio}" : '--',
             'ultimo_periodo' => $ultimoCorte ? "{$ultimoCorte->mes}/{$ultimoCorte->anio}" : '--',
-            'total_registros' => ConteoMembresia::count(),
+            'total_registros' => ConteoMembresia::visiblesPara($user)->count(),
+            'iglesias_esperadas' => $iglesiasEsperadas,
         ];
     }
 
     public function index(Request $request)
     {
         $user = auth()->user();
-        $query = ConteoMembresia::with(['iglesia.circuito', 'registrador']);
+        $query = ConteoMembresia::with(['iglesia.circuito', 'registrador', 'validador'])->visiblesPara($user);
 
         // Scope by user role
         if ($user->isLocal()) {
@@ -95,10 +120,10 @@ class ConteoController extends Controller
             ->orderBy('iglesia_id', 'asc')
             ->paginate(24);
 
-        $anios = ConteoMembresia::select('anio')->distinct()->orderBy('anio', 'desc')->pluck('anio');
+        $anios = ConteoMembresia::visiblesPara($user)->select('anio')->distinct()->orderBy('anio', 'desc')->pluck('anio');
         $iglesias = $this->iglesiasPermitidas($user);
 
-        $resumenCompuerta = $this->obtenerResumenCompuerta();
+        $resumenCompuerta = $this->obtenerResumenCompuerta($user);
         $totalMesesDistritales = $resumenCompuerta['total_meses'];
         $compuertaAprobada = $resumenCompuerta['aprobada_validacion_real'];
 
@@ -108,6 +133,7 @@ class ConteoController extends Controller
     public function create()
     {
         $user = auth()->user();
+        abort_unless($user->hasAccesoDistrito() || $user->isLocal(), 403);
         $iglesias = $this->iglesiasPermitidas($user);
 
         $anioActual = (int) date('Y');
@@ -116,55 +142,57 @@ class ConteoController extends Controller
         return view('conteos.create', compact('iglesias', 'anioActual', 'mesActual'));
     }
 
-    public function store(Request $request)
+    public function store(StoreConteoRequest $request, RegistroMembresiaService $registros): JsonResponse|RedirectResponse
     {
-        $user = auth()->user();
-
-        $validated = $request->validate([
-            'iglesia_id' => 'required|exists:iglesias,id',
-            'anio' => 'required|integer|min:2000|max:2050',
-            'mes' => 'required|integer|min:1|max:12',
-            'total_activos' => 'required|integer|min:0',
-            'total_inactivos' => 'nullable|integer|min:0',
-            'total_nuevos' => 'nullable|integer|min:0',
-            'total_transferidos' => 'nullable|integer|min:0',
-            'total_bajas' => 'nullable|integer|min:0',
-            'fecha_corte' => 'nullable|date',
-            'estado' => 'required|in:borrador,validado,cerrado',
-        ]);
-
-        $iglesia = Iglesia::findOrFail($validated['iglesia_id']);
-        if (! $user->puedeGestionarIglesia($iglesia)) {
-            abort(403, 'No tiene autorización para registrar conteos fuera de su jurisdicción.');
+        $conteo = $registros->guardar($request->user(), $request->validated());
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Corte guardado como borrador, pendiente de validación institucional.', 'data' => $conteo], $conteo->wasRecentlyCreated ? 201 : 200);
         }
 
-        $validated['total_inactivos'] = $validated['total_inactivos'] ?? 0;
-        $validated['total_nuevos'] = $validated['total_nuevos'] ?? 0;
-        $validated['total_transferidos'] = $validated['total_transferidos'] ?? 0;
-        $validated['total_bajas'] = $validated['total_bajas'] ?? 0;
-        $validated['fecha_corte'] = $validated['fecha_corte'] ?? date('Y-m-t', strtotime("{$validated['anio']}-{$validated['mes']}-01"));
-        $validated['es_sintetico'] = false;
-        $validated['fuente_datos'] = 'registro_mensual_sigem';
-        $validated['version_datos'] = 'registro_operativo';
-        $validated['observaciones_calidad'] = 'Registro ingresado y validado dentro de SIGEM.';
-        $validated['registrado_por'] = $user->id;
+        return redirect()->route('conteos.index')->with('success', 'Corte guardado como borrador; requiere validación institucional.');
+    }
 
-        ConteoMembresia::updateOrCreate(
-            [
-                'iglesia_id' => $validated['iglesia_id'],
-                'anio' => $validated['anio'],
-                'mes' => $validated['mes'],
-            ],
-            $validated
-        );
+    public function revisiones(Request $request, ConteoMembresia $conteo): View
+    {
+        abort_unless(ConteoMembresia::visiblesPara($request->user())->whereKey($conteo->id)->exists(), 404);
 
-        return redirect()->route('conteos.index')
-            ->with('success', "Conteo mensual ({$validated['mes']}/{$validated['anio']}) guardado correctamente.");
+        $conteo->load('iglesia');
+        $revisiones = DB::table('conteos_membresia_revisiones as revision')
+            ->leftJoin('users as responsable', 'responsable.id', '=', 'revision.realizado_por')
+            ->where('revision.conteo_membresia_id', $conteo->id)
+            ->orderByDesc('revision.id')
+            ->paginate(15, [
+                'revision.datos_anteriores', 'revision.datos_nuevos', 'revision.motivo',
+                'revision.created_at', 'responsable.name as responsable',
+            ])->through(fn (object $revision): array => [
+                'fecha' => $revision->created_at,
+                'responsable' => $revision->responsable,
+                'motivo' => $revision->motivo,
+                'anterior' => json_decode($revision->datos_anteriores ?? 'null', true),
+                'nuevo' => json_decode($revision->datos_nuevos, true),
+            ]);
+
+        return view('conteos.revisiones', compact('conteo', 'revisiones'));
+    }
+
+    public function validar(Request $request, ConteoMembresia $conteo, RegistroMembresiaService $registros): JsonResponse|RedirectResponse
+    {
+        abort_unless($request->user()->puedeValidarConteos(), 403);
+        $data = $request->validate([
+            'estado' => ['required', 'in:validado'],
+            'observacion' => ['nullable', 'string', 'max:500'],
+        ]);
+        $conteo = $registros->validar($request->user(), $conteo, $data['estado'], $data['observacion'] ?? null);
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Estado del corte actualizado.', 'data' => $conteo]);
+        }
+
+        return redirect()->route('conteos.index')->with('success', 'Validación registrada con responsable y fecha.');
     }
 
     public function importar()
     {
-        $compuerta = $this->obtenerResumenCompuerta();
+        $compuerta = $this->obtenerResumenCompuerta(auth()->user());
 
         return view('conteos.importar', compact('compuerta'));
     }
@@ -211,13 +239,13 @@ class ConteoController extends Controller
                             $ig->circuito->nombre ?? 'Distrito',
                             $anio,
                             $mes,
-                            50, // Ejemplo editable
-                            5,
-                            1,
-                            0,
-                            0,
+                            '',
+                            '',
+                            '',
+                            '',
+                            '',
                             $fechaCorte,
-                            'cerrado', // 'cerrado' o 'validado' para ser reconocido por Holt
+                            '',
                         ]);
                     }
                 }
@@ -227,18 +255,22 @@ class ConteoController extends Controller
         }, 200, $headers);
     }
 
-    public function procesarImportacion(Request $request)
+    public function procesarImportacion(Request $request, RegistroMembresiaService $registros)
     {
+        abort_unless($request->user()->puedeValidarConteos(), 403);
         $validated = $request->validate([
             'archivo_csv' => ['required', 'file', 'mimes:csv,txt', 'max:10240'],
             'fuente_datos' => ['required', 'string', 'max:150'],
-            'version_datos' => ['nullable', 'string', 'max:80'],
+            'version_datos' => ['required', 'string', 'max:80'],
+            'confirmacion_origen' => ['required', 'accepted'],
             'observaciones_calidad' => ['nullable', 'string', 'max:500'],
             'reemplazar_existentes' => ['nullable', 'boolean'],
+            'reemplazar_sinteticos' => ['nullable', 'boolean'],
         ]);
 
         $file = $request->file('archivo_csv');
         $reemplazar = $request->boolean('reemplazar_existentes');
+        $reemplazarSinteticos = $request->boolean('reemplazar_sinteticos');
         $iglesiasMap = Iglesia::pluck('id', 'codigo')->toArray();
         $handle = fopen($file->getRealPath(), 'r');
         if ($handle === false) {
@@ -334,6 +366,11 @@ class ConteoController extends Controller
 
                     continue;
                 }
+                if ($parsedDate->format('Y-n') !== "{$year}-{$month}" || $parsedDate > new \DateTimeImmutable('today')) {
+                    $errors[] = "Línea {$line}: el corte debe corresponder al año y mes informados y no puede ser futuro.";
+
+                    continue;
+                }
 
                 $rows[] = [
                     'iglesia_id' => $churchId,
@@ -345,7 +382,7 @@ class ConteoController extends Controller
                     'total_transferidos' => $transferred,
                     'total_bajas' => $withdrawals,
                     'fecha_corte' => $cutDate,
-                    'estado' => $state,
+                    'estado' => 'validado',
                 ];
             }
         } finally {
@@ -373,124 +410,54 @@ class ConteoController extends Controller
         $sourceFile = basename($file->getClientOriginalName());
         $fileHash = hash_file('sha256', $file->getRealPath());
 
-        DB::transaction(function () use ($reemplazar, $rows, $validated, $sourceFile, $fileHash, $userId): void {
-            if ($reemplazar) {
-                ConteoMembresia::query()->delete();
-            }
-
+        DB::transaction(function () use ($reemplazar, $reemplazarSinteticos, $rows, $validated, $sourceFile, $fileHash, $userId, $registros, $request): void {
             foreach ($rows as $row) {
-                ConteoMembresia::updateOrCreate(
-                    [
-                        'iglesia_id' => $row['iglesia_id'],
-                        'anio' => $row['anio'],
-                        'mes' => $row['mes'],
-                    ],
-                    [
-                        ...$row,
-                        'es_sintetico' => false,
-                        'fuente_datos' => $validated['fuente_datos'],
-                        'version_datos' => $validated['version_datos'] ?? null,
-                        'archivo_origen' => $sourceFile,
-                        'hash_archivo' => $fileHash,
-                        'observaciones_calidad' => $validated['observaciones_calidad'] ?? null,
-                        'registrado_por' => $userId,
-                    ],
-                );
+                $conteo = ConteoMembresia::query()
+                    ->where('iglesia_id', $row['iglesia_id'])->where('anio', $row['anio'])->where('mes', $row['mes'])
+                    ->lockForUpdate()->first();
+                $puedeSustituir = $conteo && ($conteo->es_sintetico
+                    ? $reemplazarSinteticos
+                    : $reemplazar && $conteo->estado === 'borrador');
+                if ($conteo && ! $puedeSustituir) {
+                    throw ValidationException::withMessages([
+                        'archivo_csv' => 'Importación cancelada: ya existe un corte para una iglesia y mes. Autorice expresamente la actualización de borradores o la sustitución de datos sintéticos. Los cortes reales validados o cerrados se conservan.',
+                    ]);
+                }
+                $previous = $conteo?->getAttributes();
+                $conteo ??= new ConteoMembresia;
+                $conteo->fill([
+                    ...$row,
+                    'es_sintetico' => false,
+                    'fuente_datos' => $validated['fuente_datos'],
+                    'version_datos' => $validated['version_datos'],
+                    'archivo_origen' => $sourceFile,
+                    'hash_archivo' => $fileHash,
+                    'observaciones_calidad' => $validated['observaciones_calidad'] ?? null,
+                    'registrado_por' => $userId,
+                    'validado_por' => $userId,
+                    'fecha_validacion' => now(),
+                    'observacion_validacion' => 'Importación de fuente autorizada confirmada por el responsable institucional.',
+                ]);
+                $conteo->save();
+                $motivo = ($previous['es_sintetico'] ?? false)
+                    ? 'Sustitución explícita de datos sintéticos por histórico institucional autorizado'
+                    : 'Importación de histórico autorizado';
+                $registros->registrarRevision($conteo, $previous, $request->user(), $motivo);
             }
         });
 
-        $compuerta = $this->obtenerResumenCompuerta();
+        $compuerta = $this->obtenerResumenCompuerta($request->user());
         $mensaje = 'Se importaron '.count($rows)." registros históricos reales. Total de meses distritales: {$compuerta['total_meses']}.";
         $mensaje .= $compuerta['aprobada_validacion_real']
-            ? ' La serie cumple suficiencia, continuidad y cobertura de las 24 iglesias para la evaluación temporal.'
-            : ' La validación predictiva continuará pendiente hasta reunir al menos 36 meses continuos y completos de las 24 iglesias.';
+            ? " La serie cumple suficiencia, continuidad y cobertura de las {$compuerta['iglesias_esperadas']} iglesias para la evaluación temporal."
+            : ' Revise la continuidad, cobertura y procedencia. El protocolo operativo requiere al menos 20 meses para evaluar un horizonte; no es una garantía de precisión.';
 
         return redirect()->route('conteos.index')->with('success', $mensaje);
     }
 
-    public function regenerarFicticios()
+    public function regenerarFicticios(): never
     {
-        abort_unless(
-            (bool) config('sigem.allow_synthetic_data'),
-            403,
-            'La generación de datos sintéticos está deshabilitada en este entorno.',
-        );
-
-        $userId = auth()->id();
-        $iglesias = Iglesia::where('estado', 'activo')->get();
-
-        if ($iglesias->isEmpty()) {
-            return back()->with('error', 'No hay iglesias registradas para generar la serie.');
-        }
-
-        DB::beginTransaction();
-        try {
-            ConteoMembresia::query()->delete();
-
-            // 45 continuous months: Jan 2023 to Sep 2026
-            $meses = [];
-            for ($y = 2023; $y <= 2025; $y++) {
-                for ($m = 1; $m <= 12; $m++) {
-                    $meses[] = ['anio' => $y, 'mes' => $m];
-                }
-            }
-            for ($m = 1; $m <= 9; $m++) {
-                $meses[] = ['anio' => 2026, 'mes' => $m];
-            }
-
-            // Base size per church (distributed to sum approx ~1000 in 2023 up to ~1360 in 2026)
-            $totalIglesias = $iglesias->count();
-            $basePorIglesia = [
-                1 => 62, 2 => 45, 3 => 78, 4 => 55, 5 => 48, 6 => 68,
-                7 => 42, 8 => 38, 9 => 52, 10 => 46, 11 => 60, 12 => 39,
-                13 => 58, 14 => 44, 15 => 72, 16 => 50, 17 => 40, 18 => 64,
-                19 => 47, 20 => 53, 21 => 36, 22 => 65, 23 => 41, 24 => 55,
-            ];
-
-            foreach ($meses as $idx => $per) {
-                $t = $idx; // trend index 0..44
-                $fechaCorte = date('Y-m-t', strtotime("{$per['anio']}-{$per['mes']}-01"));
-
-                foreach ($iglesias as $ig) {
-                    $base = $basePorIglesia[$ig->id] ?? 45;
-                    // Linear growth trend (~8.2 members per month across all 24 churches)
-                    $crecimiento = (int) round(($t * 8.2) / $totalIglesias);
-                    $ruido = (($t + $ig->id * 3) % 5) - 2;
-                    $activos = max(15, $base + $crecimiento + $ruido);
-
-                    $inactivos = (int) round($activos * 0.12);
-                    $nuevos = max(0, (int) round(($t % 3 == 0) ? 2 : 1));
-                    $bajas = max(0, (int) round(($t % 5 == 0) ? 1 : 0));
-
-                    ConteoMembresia::create([
-                        'iglesia_id' => $ig->id,
-                        'anio' => $per['anio'],
-                        'mes' => $per['mes'],
-                        'total_activos' => $activos,
-                        'total_inactivos' => $inactivos,
-                        'total_nuevos' => $nuevos,
-                        'total_transferidos' => 0,
-                        'total_bajas' => $bajas,
-                        'fecha_corte' => $fechaCorte,
-                        'estado' => 'cerrado',
-                        'es_sintetico' => true,
-                        'fuente_datos' => 'generador_sintetico_sigem',
-                        'version_datos' => 'prueba_funcional',
-                        'observaciones_calidad' => 'Dato ficticio generado exclusivamente para pruebas funcionales.',
-                        'registrado_por' => $userId,
-                    ]);
-                }
-            }
-
-            DB::commit();
-
-            return redirect()->route('conteos.index')
-                ->with('success', 'Serie sintética de 45 meses restaurada para pruebas funcionales. No constituye evidencia de precisión predictiva real.');
-        } catch (\Exception $e) {
-            DB::rollBack();
-
-            return back()->with('error', 'Error al regenerar serie sintética: '.$e->getMessage());
-        }
+        abort(403, 'La generación de datos de prueba no puede reemplazar registros institucionales. Utilice las pruebas automatizadas aisladas.');
     }
 
     private function iglesiasPermitidas(User $user): Collection

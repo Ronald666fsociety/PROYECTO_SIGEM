@@ -5,7 +5,7 @@
 
 @section('content')
 <!-- Filter & Actions Bar -->
-<div class="card mb-4">
+<div class="card card-outline card-primary mb-4">
     <div class="card-body">
         <form method="GET" action="{{ route('membresia.index') }}" class="row g-2 align-items-end">
             <div class="col-md-3">
@@ -48,24 +48,28 @@
                 <button type="submit" class="btn btn-sigem btn-sm flex-grow-1">
                     <i class="bi bi-search me-1"></i> Filtrar
                 </button>
-                <a href="{{ route('membresia.create') }}" class="btn btn-success btn-sm" title="Registrar nuevo miembro">
+                @if(!auth()->user()->isCircuito())
+<a href="{{ route('membresia.create') }}" class="btn btn-success btn-sm" title="Registrar nuevo miembro">
                     <i class="bi bi-plus-lg"></i>
                 </a>
+@endif
             </div>
         </form>
     </div>
 </div>
 
 <!-- Members Table -->
-<div class="card">
+<div class="card card-outline card-primary">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>
             <i class="bi bi-people-fill text-primary"></i>
             Listado de Miembros ({{ $miembros->total() }} registros)
         </span>
-        <a href="{{ route('membresia.create') }}" class="btn btn-sigem btn-sm">
+        @if(!auth()->user()->isCircuito())
+<a href="{{ route('membresia.create') }}" class="btn btn-sigem btn-sm">
             <i class="bi bi-person-plus-fill me-1"></i> Nuevo Miembro
         </a>
+@endif
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -111,16 +115,20 @@
                                 <a href="{{ route('membresia.show', $m) }}" class="btn btn-sm btn-outline-secondary" title="Ver detalle">
                                     <i class="bi bi-eye"></i>
                                 </a>
-                                <a href="{{ route('membresia.edit', $m) }}" class="btn btn-sm btn-outline-primary" title="Editar">
+                                @if(!auth()->user()->isCircuito())
+<a href="{{ route('membresia.edit', $m) }}" class="btn btn-sm btn-outline-primary" title="Editar">
                                     <i class="bi bi-pencil"></i>
                                 </a>
-                                <form method="POST" action="{{ route('membresia.destroy', $m) }}" class="d-inline" onsubmit="return confirm('¿Confirma que desea {{ auth()->user()->isAdmin() ? 'eliminar' : 'dar de baja' }} a este miembro?');">
+@endif
+                                @if(!auth()->user()->isCircuito())
+<form method="POST" action="{{ route('membresia.destroy', $m) }}" class="d-inline" onsubmit="return confirm('¿Confirma que desea dar de baja a este miembro?');">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ auth()->user()->isAdmin() ? 'Eliminar de la base de datos' : 'Registrar Baja Institucional' }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Registrar baja institucional">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>
+@endif
                             </div>
                         </td>
                     </tr>

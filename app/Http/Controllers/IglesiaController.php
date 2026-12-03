@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SaveIglesiaRequest;
 use App\Models\Circuito;
 use App\Models\Iglesia;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class IglesiaController extends Controller
@@ -61,7 +63,7 @@ class IglesiaController extends Controller
             abort(403, 'Acceso restringido: Esta iglesia no corresponde a su circuito asignado.');
         }
 
-        $iglesia->load('circuito', 'miembros', 'conteos', 'actividades');
+        $iglesia->load('circuito');
         $miembrosActivos = $iglesia->miembros()->where('estado', 'activo')->count();
         $miembrosPorCategoria = $iglesia->miembros()
             ->where('estado', 'activo')
@@ -70,6 +72,7 @@ class IglesiaController extends Controller
             ->get();
 
         $conteos = $iglesia->conteos()
+            ->validadosReales()
             ->orderBy('anio', 'desc')
             ->orderBy('mes', 'desc')
             ->limit(12)
@@ -89,7 +92,14 @@ class IglesiaController extends Controller
 
     public function update(SaveIglesiaRequest $request, Iglesia $iglesia): RedirectResponse
     {
-        $iglesia->update($request->validated());
+        DB::transaction(function () use ($request, $iglesia): void {
+            $locked = Iglesia::query()->lockForUpdate()->findOrFail($iglesia->id);
+            $locked->update($request->validated());
+
+            foreach (User::query()->where('rol', 'local')->where('iglesia_id', $locked->id)->get() as $local) {
+                $local->update(['circuito_id' => $locked->circuito_id]);
+            }
+        });
 
         return redirect()->route('iglesias.show', $iglesia)->with('success', 'La iglesia fue actualizada correctamente.');
     }

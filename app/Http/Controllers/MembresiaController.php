@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Iglesia;
 use App\Models\Miembro;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class MembresiaController extends Controller
 {
@@ -54,14 +55,13 @@ class MembresiaController extends Controller
             });
             $iglesias = Iglesia::where('circuito_id', $user->circuito_id)->where('estado', 'activo')->get();
         } else {
-            // Admin and Distrito can view all and filter
-            if ($request->filled('iglesia_id')) {
-                $query->where('iglesia_id', $request->iglesia_id);
-            }
             $iglesias = Iglesia::where('estado', 'activo')->orderBy('nombre')->get();
         }
 
         // Additional filters
+        if (! $user->isLocal() && $request->filled('iglesia_id')) {
+            $query->where('iglesia_id', $request->iglesia_id);
+        }
         if ($request->filled('categoria')) {
             $query->where('categoria', $request->categoria);
         }
@@ -77,7 +77,7 @@ class MembresiaController extends Controller
             });
         }
 
-        $miembros = $query->orderBy('apellidos')->paginate(20);
+        $miembros = $query->orderBy('apellidos')->orderBy('id')->paginate(20)->withQueryString();
 
         return view('membresia.index', compact('miembros', 'iglesias'));
     }
@@ -85,6 +85,7 @@ class MembresiaController extends Controller
     public function create()
     {
         $user = auth()->user();
+        abort_unless($user->hasAccesoDistrito() || $user->isLocal(), 403);
 
         if ($user->isLocal()) {
             $iglesias = Iglesia::where('id', $user->iglesia_id)->get();
@@ -100,6 +101,7 @@ class MembresiaController extends Controller
     public function store(Request $request)
     {
         $user = auth()->user();
+        abort_unless($user->hasAccesoDistrito() || $user->isLocal(), 403);
 
         $validated = $request->validate([
             'iglesia_id' => 'required|exists:iglesias,id',
@@ -130,7 +132,12 @@ class MembresiaController extends Controller
         $validated['fecha_ingreso'] = $validated['fecha_ingreso'] ?? now()->toDateString();
         // Se conserva el campo heredado mientras existan instalaciones anteriores de SIGEM.
         $validated['fecha_registro'] = $validated['fecha_ingreso'];
-        Miembro::create($validated);
+        DB::transaction(function () use ($user, $validated): void {
+            $iglesia = Iglesia::query()->lockForUpdate()->findOrFail($validated['iglesia_id']);
+            abort_unless($user->puedeRegistrarIglesia($iglesia), 403, 'El registro requiere una iglesia activa dentro de su ámbito.');
+
+            Miembro::create($validated);
+        }, 3);
 
         return redirect()->route('membresia.index')
             ->with('success', 'Miembro registrado exitosamente en la congregación.');
@@ -148,6 +155,7 @@ class MembresiaController extends Controller
     {
         $this->autorizarMiembro($miembro);
         $user = auth()->user();
+        abort_unless($user->puedeRegistrarIglesia($miembro->iglesia), 403);
 
         if ($user->isLocal()) {
             $iglesias = Iglesia::where('id', $user->iglesia_id)->get();
@@ -164,6 +172,7 @@ class MembresiaController extends Controller
     {
         $this->autorizarMiembro($miembro);
         $user = auth()->user();
+        abort_unless($user->puedeRegistrarIglesia($miembro->iglesia), 403);
 
         $validated = $request->validate([
             'iglesia_id' => 'required|exists:iglesias,id',
@@ -196,7 +205,12 @@ class MembresiaController extends Controller
             $validated['fecha_registro'] = $validated['fecha_ingreso'];
         }
 
-        $miembro->update($validated);
+        DB::transaction(function () use ($miembro, $user, $validated): void {
+            $iglesiaDestino = Iglesia::query()->lockForUpdate()->findOrFail($validated['iglesia_id']);
+            abort_unless($user->puedeRegistrarIglesia($iglesiaDestino), 403, 'La iglesia de destino debe estar activa y dentro de su ámbito.');
+
+            $miembro->update($validated);
+        }, 3);
 
         return redirect()->route('membresia.index')
             ->with('success', 'Datos del miembro actualizados exitosamente.');
@@ -206,6 +220,7 @@ class MembresiaController extends Controller
     {
         $this->autorizarMiembro($miembro);
         $user = auth()->user();
+        abort_unless($user->puedeRegistrarIglesia($miembro->iglesia), 403);
 
         // La baja es administrativa: se conserva el historial institucional y su trazabilidad.
         $miembro->update([

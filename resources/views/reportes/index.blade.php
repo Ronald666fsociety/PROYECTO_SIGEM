@@ -2,6 +2,8 @@
 @section('title', 'Reportes e indicadores')
 @section('page_title', 'Reportes e indicadores de membresía')
 @section('content')
+<p>Los reportes muestran cortes reales validados del ámbito autorizado. Los meses sin registro permanecen sin dato; una suma con cobertura parcial no representa un total completo.</p>
+<p class="small text-muted">La cobertura se calcula sobre {{ $iglesiasConsideradas }} iglesias: las activas actualmente y las inactivas con cortes reales validados en la gestión consultada. El cierre de una iglesia no elimina su historia. Este conjunto de consulta no reconstruye las fechas de apertura o cierre de cada mes.</p>
 <div class="card mb-4">
     <div class="card-body">
         <form method="GET" class="row g-2 align-items-end">
@@ -12,19 +14,51 @@
     </div>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-md-3"><div class="card h-100"><div class="card-body"><small class="text-muted">Último mes con registro</small><div class="fs-3 fw-bold text-primary">{{ $ultimoMes ? str_pad($ultimoMes, 2, '0', STR_PAD_LEFT).'/'.$anio : 'Sin datos' }}</div></div></div></div>
-    <div class="col-md-3"><div class="card h-100"><div class="card-body"><small class="text-muted">Membresía activa consolidada</small><div class="fs-3 fw-bold">{{ number_format($totalActual) }}</div></div></div></div>
-    <div class="col-md-3"><div class="card h-100"><div class="card-body"><small class="text-muted">Iglesias con dato en el corte</small><div class="fs-3 fw-bold">{{ $iglesiasConDato }}</div></div></div></div>
-    <div class="col-md-3"><div class="card h-100"><div class="card-body"><small class="text-muted">Cobertura del corte</small><div class="fs-3 fw-bold {{ $cobertura === 100.0 ? 'text-success' : 'text-warning' }}">{{ number_format($cobertura, 1) }}%</div></div></div></div>
+<div class="row mb-3">
+    <div class="col-12 col-sm-6 col-md-3">
+        <div class="info-box">
+            <span class="info-box-icon text-bg-primary shadow-sm"><i class="bi bi-calendar-event"></i></span>
+            <div class="info-box-content">
+                <span class="info-box-text">Último mes con registro</span>
+                <span class="info-box-number">{{ $ultimoMes ? str_pad($ultimoMes, 2, '0', STR_PAD_LEFT).'/'.$anio : 'Sin datos' }}</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-md-3">
+        <div class="info-box">
+            <span class="info-box-icon text-bg-success shadow-sm"><i class="bi bi-people-fill"></i></span>
+            <div class="info-box-content">
+                <span class="info-box-text">Membresía activa consolidada</span>
+                <span class="info-box-number">{{ $totalActual === null ? 'Sin dato' : number_format($totalActual) }}</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-md-3">
+        <div class="info-box">
+            <span class="info-box-icon text-bg-info shadow-sm"><i class="bi bi-building"></i></span>
+            <div class="info-box-content">
+                <span class="info-box-text">Iglesias con dato en el corte</span>
+                <span class="info-box-number">{{ $iglesiasConDato }}</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-md-3">
+        <div class="info-box">
+            <span class="info-box-icon text-bg-{{ $cobertura === 100.0 ? 'success' : 'warning' }} shadow-sm"><i class="bi bi-pie-chart-fill"></i></span>
+            <div class="info-box-content">
+                <span class="info-box-text">Cobertura del corte</span>
+                <span class="info-box-number">{{ number_format($cobertura, 1) }}%</span>
+            </div>
+        </div>
+    </div>
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-xl-8"><div class="card h-100"><div class="card-header"><i class="bi bi-graph-up text-primary"></i> Serie mensual consolidada</div><div class="card-body"><div style="height:300px"><canvas id="serieAnual"></canvas></div></div></div></div>
-    <div class="col-xl-4"><div class="card h-100"><div class="card-header"><i class="bi bi-shield-check text-primary"></i> Procedencia de los registros</div><div class="card-body">@forelse($fuentes as $fuente => $total)<div class="d-flex justify-content-between border-bottom py-2"><span>{{ ucfirst(str_replace('_', ' ', $fuente)) }}</span><strong>{{ $total }}</strong></div>@empty<p class="text-muted">No existen registros para la gestión.</p>@endforelse<div class="alert alert-info small mt-3 mb-0">Los datos sintéticos sirven para pruebas funcionales; no validan la precisión académica de Holt.</div></div></div></div>
+    <div class="col-xl-8"><div class="card card-outline card-primary h-100"><div class="card-header"><i class="bi bi-graph-up text-primary"></i> Serie mensual consolidada</div><div class="card-body"><div style="height:300px"><canvas id="serieAnual"></canvas></div></div></div></div>
+    <div class="col-xl-4"><div class="card card-outline card-info h-100"><div class="card-header"><i class="bi bi-shield-check text-primary"></i> Procedencia de los registros</div><div class="card-body">@forelse($fuentes as $fuente => $total)<div class="d-flex justify-content-between border-bottom py-2"><span>{{ ucfirst(str_replace('_', ' ', $fuente)) }}</span><strong>{{ $total }}</strong></div>@empty<p class="text-muted">No existen registros para la gestión.</p>@endforelse<div class="alert alert-info small mt-3 mb-0">Los datos sintéticos sirven para pruebas funcionales; no validan la precisión académica de Holt.</div></div></div></div>
 </div>
 
-<div class="card">
+<div class="card card-outline card-primary">
     <div class="card-header"><i class="bi bi-table text-primary"></i> Detalle del último corte disponible</div>
     <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Iglesia</th><th>Circuito</th><th class="text-end">Activos</th><th>Estado</th><th>Fuente</th></tr></thead><tbody>
         @forelse($detalle as $fila)

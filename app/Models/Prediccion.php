@@ -58,6 +58,10 @@ class Prediccion extends Model
             return 'Prueba funcional pendiente de validación real';
         }
 
+        if ($this->modo_datos === 'evaluacion_real' && data_get($this->resultados_validacion, 'evaluacion_completa')) {
+            return 'Evaluación temporal registrada';
+        }
+
         return match ($this->estado) {
             'viable' => 'Holt obtuvo desempeño favorable',
             'no_viable' => 'Holt no superó los métodos de referencia',

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,13 +13,15 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
+    public const ROLES_DISTRITALES = ['admin', 'distrito'];
+
     protected $fillable = [
         'name', 'email', 'password', 'rol',
         'iglesia_id', 'circuito_id', 'telefono', 'estado',
     ];
 
     protected $hidden = [
-        'password', 'remember_token',
+        'password', 'remember_token', 'mobile_token_hash', 'mobile_token_expires_at',
     ];
 
     protected function casts(): array
@@ -26,7 +29,49 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'mobile_token_expires_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (User $user): void {
+            if ($user->isDirty(['password', 'estado', 'rol', 'iglesia_id', 'circuito_id'])) {
+                $user->mobile_token_hash = null;
+                $user->mobile_token_expires_at = null;
+            }
+        });
+    }
+
+    public function puedeRegistrarIglesia(Iglesia $iglesia): bool
+    {
+        return $this->estado === 'activo' && $iglesia->estado === 'activo' && ($this->hasAccesoDistrito()
+            || ($this->isLocal() && (int) $this->iglesia_id === (int) $iglesia->id));
+    }
+
+    public function puedeValidarConteos(): bool
+    {
+        return $this->estado === 'activo' && $this->hasAccesoDistrito();
+    }
+
+    public function puedePublicarCirculares(): bool
+    {
+        return $this->estado === 'activo' && $this->hasAccesoDistrito();
+    }
+
+    public function filtrarIglesias(Builder $query): Builder
+    {
+        if ($this->hasAccesoDistrito()) {
+            return $query;
+        }
+        if ($this->isCircuito() && $this->circuito_id) {
+            return $query->where('circuito_id', $this->circuito_id);
+        }
+        if ($this->isLocal() && $this->iglesia_id) {
+            return $query->whereKey($this->iglesia_id);
+        }
+
+        return $query->whereRaw('1 = 0');
     }
 
     public function iglesia(): BelongsTo
@@ -66,7 +111,7 @@ class User extends Authenticatable
 
     public function hasAccesoDistrito(): bool
     {
-        return in_array($this->rol, ['admin', 'distrito']);
+        return in_array($this->rol, self::ROLES_DISTRITALES, true);
     }
 
     public function puedeGestionarIglesia(Iglesia $iglesia): bool
@@ -92,9 +137,9 @@ class User extends Authenticatable
     {
         return match ($this->rol) {
             'admin' => 'Administrador',
-            'distrito' => 'Superintendente Distrito',
-            'circuito' => 'Responsable Circuito',
-            'local' => 'Responsable Local',
+            'distrito' => 'Coordinador distrital',
+            'circuito' => 'Pastor distrital · consulta de circuito',
+            'local' => 'Pastor local',
             default => 'Sin Rol',
         };
     }

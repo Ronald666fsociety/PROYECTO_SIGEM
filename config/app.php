@@ -13,7 +13,9 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'Plataforma Kollasuyo'),
+
+    'product_name' => 'Plataforma Kollasuyo',
 
     /*
     |--------------------------------------------------------------------------

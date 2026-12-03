@@ -3,21 +3,20 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Iniciar Sesión - SIGEM | IEMB Distrito Kollasuyo</title>
+    <title>Iniciar Sesión - Plataforma Kollasuyo | IEMB Distrito Kollasuyo</title>
 
-    <!-- PWA Manifest & Meta Tags -->
-    <link rel="manifest" href="/manifest.json">
+    <!-- Identidad institucional -->
     <meta name="theme-color" content="#1a3a5c">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="SIGEM">
+    <meta name="apple-mobile-web-app-title" content="Plataforma Kollasuyo">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 
     <!-- Fonts & Icons -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
@@ -34,6 +33,10 @@
             box-sizing: border-box;
             margin: 0;
             padding: 0;
+        }
+
+        h1, h2, .hero-title, .form-title {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
         }
 
         body {
@@ -277,6 +280,29 @@
             box-shadow: 0 0 0 3px rgba(26, 58, 92, 0.12);
         }
 
+        .password-toggle {
+            border-color: #cbd5e1;
+            color: var(--sigem-primary);
+            background: #f8fafc;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .password-toggle[hidden] {
+            display: none;
+        }
+
+        .password-toggle:hover,
+        .password-toggle:focus-visible {
+            color: var(--sigem-primary);
+            background: #eaf1f8;
+        }
+
+        .password-toggle:focus-visible {
+            outline: 2px solid var(--sigem-primary);
+            outline-offset: 2px;
+        }
+
         .btn-submit {
             background: linear-gradient(135deg, var(--sigem-primary), #2a5a8c);
             color: #ffffff;
@@ -394,7 +420,7 @@
                 </div>
 
                 <h1 class="hero-title">
-                    SIGEM <span>&bull; IEMB</span>
+                    Plataforma Kollasuyo <span>&bull; IEMB</span>
                 </h1>
                 <p class="hero-desc">
                     Sistema de Información y Gestión Eclesial con Modelo Predictivo Exploratorio basado en Holt para la Gestión Distrital y Estimación del Crecimiento de Membresía.
@@ -407,7 +433,7 @@
                         </div>
                         <div class="hero-feature-text">
                             Modelo Predictivo Holt<br>
-                            <span style="font-size:0.72rem; font-weight:normal; opacity:0.85;">Pronóstico a 6 meses vista</span>
+                            <span style="font-size:0.72rem; font-weight:normal; opacity:0.85;">Pronóstico de hasta 6 meses</span>
                         </div>
                     </div>
 
@@ -426,8 +452,8 @@
                             <i class="bi bi-phone-fill"></i>
                         </div>
                         <div class="hero-feature-text">
-                            Aplicación Web Progresiva<br>
-                            <span style="font-size:0.72rem; font-weight:normal; opacity:0.85;">Instalable y soporte offline</span>
+                            Acceso móvil<br>
+                            <span style="font-size:0.72rem; font-weight:normal; opacity:0.85;">Registro y consulta con conexión</span>
                         </div>
                     </div>
 
@@ -479,7 +505,7 @@
                     <label for="email" class="form-label">Correo Electrónico Institucional</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-envelope-fill"></i></span>
-                        <input type="email" class="form-control" id="email" name="email" value="{{ old('email', 'admin@sigem.bo') }}" required autofocus placeholder="usuario@sigem.bo">
+                        <input type="email" class="form-control" id="email" name="email" value="{{ old('email') }}" autocomplete="username" required autofocus placeholder="correo institucional">
                     </div>
                 </div>
 
@@ -487,7 +513,11 @@
                     <label for="password" class="form-label">Contraseña de Acceso</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-key-fill"></i></span>
-                        <input type="password" class="form-control" id="password" name="password" value="password" required placeholder="Contraseña">
+                        <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required placeholder="Contraseña">
+                        <button class="btn password-toggle" type="button" id="toggle-password" aria-controls="password" hidden>
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                            <span>Mostrar contraseña</span>
+                        </button>
                     </div>
                 </div>
 
@@ -496,76 +526,32 @@
                         <input type="checkbox" class="form-check-input" id="remember" name="remember" checked>
                         <label class="form-check-label text-muted" for="remember">Recordar sesión</label>
                     </div>
-                    <button type="button" class="btn btn-link text-decoration-none p-0 d-none" id="btnInstallLogin" style="font-size:0.8rem; color:var(--sigem-accent); font-weight:600;">
-                        <i class="bi bi-download me-1"></i> Instalar PWA
-                    </button>
                 </div>
 
                 <button type="submit" class="btn btn-submit">
-                    <i class="bi bi-box-arrow-in-right me-2"></i> Iniciar Sesión en SIGEM
+                    <i class="bi bi-box-arrow-in-right me-2"></i> Iniciar Sesión en Plataforma Kollasuyo
                 </button>
             </form>
 
-            <!-- Quick Account Switcher for Demo / Defense -->
-            <div class="demo-roles-container">
-                <div class="demo-roles-title">
-                    <span><i class="bi bi-person-badge me-1"></i> Acceso Rápido por Rol:</span>
-                    <span class="badge bg-light text-muted border">Modo Demostración</span>
-                </div>
-                <div class="demo-pills">
-                    <button type="button" class="demo-pill" onclick="seleccionarCuenta('admin@sigem.bo')">
-                        <strong>Administrador</strong>
-                        <span>Control total y usuarios</span>
-                    </button>
-                    <button type="button" class="demo-pill" onclick="seleccionarCuenta('distrito@sigem.bo')">
-                        <strong>Superintendente</strong>
-                        <span>Distrito y Modelo Holt</span>
-                    </button>
-                    <button type="button" class="demo-pill" onclick="seleccionarCuenta('circuito1@sigem.bo')">
-                        <strong>Resp. Circuito</strong>
-                        <span>Circuito Carabuco (6 igl.)</span>
-                    </button>
-                    <button type="button" class="demo-pill" onclick="seleccionarCuenta('iglesia1@sigem.bo')">
-                        <strong>Pastor Local</strong>
-                        <span>Carabuco Central</span>
-                    </button>
-                </div>
-            </div>
         </section>
     </div>
 
-    <!-- PWA Service Worker Registration & Quick Selector Script -->
     <script>
-        function seleccionarCuenta(email) {
-            document.getElementById('email').value = email;
-            document.getElementById('password').value = 'password';
-            document.getElementById('email').focus();
-        }
+        const password = document.getElementById('password');
+        const passwordToggle = document.getElementById('toggle-password');
+        const passwordToggleLabel = passwordToggle.querySelector('span');
+        const passwordToggleIcon = passwordToggle.querySelector('i');
 
-        // Service worker
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js').catch(() => {});
-            });
-        }
-
-        // PWA install trigger
-        let deferredPrompt;
-        const btnInstallLogin = document.getElementById('btnInstallLogin');
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-            if (btnInstallLogin) btnInstallLogin.classList.remove('d-none');
+        passwordToggle.addEventListener('click', () => {
+            const show = password.type === 'password';
+            password.type = show ? 'text' : 'password';
+            passwordToggleLabel.textContent = show ? 'Ocultar contraseña' : 'Mostrar contraseña';
+            passwordToggleIcon.classList.toggle('bi-eye', !show);
+            passwordToggleIcon.classList.toggle('bi-eye-slash', show);
         });
-        if (btnInstallLogin) {
-            btnInstallLogin.addEventListener('click', () => {
-                if (deferredPrompt) {
-                    deferredPrompt.prompt();
-                    deferredPrompt = null;
-                    btnInstallLogin.classList.add('d-none');
-                }
-            });
-        }
+
+        passwordToggle.hidden = false;
     </script>
+
 </body>
 </html>

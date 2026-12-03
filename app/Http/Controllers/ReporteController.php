@@ -6,6 +6,7 @@ use App\Models\ConteoMembresia;
 use App\Models\Iglesia;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -16,19 +17,19 @@ class ReporteController extends Controller
     public function index(Request $request): View
     {
         $anio = $this->selectedYear($request);
-        $iglesias = $this->iglesiasPermitidas($request->user());
-        $iglesiaIds = $iglesias->pluck('id');
+        $iglesias = $this->iglesiasPermitidas($request->user(), $anio);
 
         $serie = $this->conteosPermitidos($request->user())
             ->where('anio', $anio)
-            ->selectRaw('mes, SUM(total_activos) as total_activos')
+            ->selectRaw('mes, SUM(total_activos) as total_activos, COUNT(DISTINCT iglesia_id) as cobertura')
             ->groupBy('mes')
             ->orderBy('mes')
-            ->pluck('total_activos', 'mes');
+            ->get()->keyBy('mes');
 
         $serieMensual = collect(range(1, 12))->map(fn (int $mes) => [
             'mes' => $mes,
-            'total' => (int) ($serie[$mes] ?? 0),
+            'total' => isset($serie[$mes]) ? (int) $serie[$mes]->total_activos : null,
+            'cobertura' => isset($serie[$mes]) ? (int) $serie[$mes]->cobertura : 0,
         ]);
         $etiquetasSerie = $serieMensual
             ->map(fn (array $fila): string => str_pad((string) $fila['mes'], 2, '0', STR_PAD_LEFT).'/'.$anio)
@@ -52,8 +53,9 @@ class ReporteController extends Controller
             ];
         });
 
-        $totalActual = $detalle->sum(fn (array $fila) => (int) ($fila['conteo']?->total_activos ?? 0));
         $iglesiasConDato = $detalle->filter(fn (array $fila) => $fila['conteo'] !== null)->count();
+        $iglesiasConsideradas = $iglesias->count();
+        $totalActual = $iglesiasConDato > 0 ? $detalle->sum(fn (array $fila) => (int) ($fila['conteo']?->total_activos ?? 0)) : null;
         $cobertura = $iglesias->isEmpty() ? 0 : round(($iglesiasConDato / $iglesias->count()) * 100, 1);
 
         $fuentes = $this->conteosPermitidos($request->user())
@@ -71,6 +73,7 @@ class ReporteController extends Controller
             'detalle',
             'totalActual',
             'iglesiasConDato',
+            'iglesiasConsideradas',
             'cobertura',
             'fuentes',
         ));
@@ -92,28 +95,37 @@ class ReporteController extends Controller
             fputcsv($stream, [
                 'Circuito', 'Iglesia', 'Código', 'Año', 'Mes', 'Miembros activos',
                 'Fecha de corte', 'Estado', 'Fuente', 'Versión de datos', 'Archivo de origen',
-            ], ';');
+            ], ';', '"', '');
 
             $query->chunk(200, function ($conteos) use ($stream) {
                 foreach ($conteos as $conteo) {
                     fputcsv($stream, [
-                        $conteo->iglesia?->circuito?->nombre,
-                        $conteo->iglesia?->nombre,
-                        $conteo->iglesia?->codigo,
+                        $this->textoCsv($conteo->iglesia?->circuito?->nombre),
+                        $this->textoCsv($conteo->iglesia?->nombre),
+                        $this->textoCsv($conteo->iglesia?->codigo),
                         $conteo->anio,
                         $conteo->mes,
                         $conteo->total_activos,
                         $conteo->fecha_corte?->format('Y-m-d'),
                         $conteo->estado,
-                        $conteo->fuente_datos,
-                        $conteo->version_datos,
-                        $conteo->archivo_origen,
-                    ], ';');
+                        $this->textoCsv($conteo->fuente_datos),
+                        $this->textoCsv($conteo->version_datos),
+                        $this->textoCsv($conteo->archivo_origen),
+                    ], ';', '"', '');
                 }
             });
 
             fclose($stream);
         }, "reporte_membresia_{$anio}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function textoCsv(?string $value): ?string
+    {
+        if ($value !== null && preg_match('/^(?:\s*[=+\-@＝＋－＠]|[\t\r\n])/u', $value) === 1) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 
     private function selectedYear(Request $request): int
@@ -124,13 +136,15 @@ class ReporteController extends Controller
     }
 
     /** @return Collection<int, Iglesia> */
-    private function iglesiasPermitidas(User $user): Collection
+    private function iglesiasPermitidas(User $user, int $anio): Collection
     {
         return Iglesia::query()
-            ->with(['circuito', 'conteos'])
+            ->with(['circuito', 'conteos' => fn (HasMany $query) => $query->validadosReales()->where('anio', $anio)])
             ->when($user->isLocal(), fn (Builder $query) => $query->whereKey($user->iglesia_id))
             ->when($user->isCircuito(), fn (Builder $query) => $query->where('circuito_id', $user->circuito_id))
-            ->where('estado', 'activo')
+            ->where(function (Builder $query) use ($anio): void {
+                $query->where('estado', 'activo')->orWhereHas('conteos', fn (Builder $conteos) => $conteos->validadosReales()->where('anio', $anio));
+            })
             ->orderBy('nombre')
             ->get();
     }
@@ -138,6 +152,7 @@ class ReporteController extends Controller
     private function conteosPermitidos(User $user): Builder
     {
         return ConteoMembresia::query()
+            ->validadosReales()
             ->when($user->isLocal(), fn (Builder $query) => $query->where('iglesia_id', $user->iglesia_id))
             ->when($user->isCircuito(), fn (Builder $query) => $query->whereHas(
                 'iglesia',

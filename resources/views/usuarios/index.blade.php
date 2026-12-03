@@ -24,7 +24,7 @@
 </div>
 
 <!-- Filters & Actions -->
-<div class="card mb-4">
+<div class="card card-outline card-primary mb-4">
     <div class="card-body">
         <form method="GET" action="{{ route('usuarios.index') }}" class="row g-2 align-items-end">
             <div class="col-md-3">
@@ -63,7 +63,7 @@
 </div>
 
 <!-- Users Table -->
-<div class="card">
+<div class="card card-outline card-primary">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>
             <i class="bi bi-person-badge-fill text-primary"></i>

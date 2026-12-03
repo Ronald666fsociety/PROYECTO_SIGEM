@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\ActividadController;
+use App\Http\Controllers\AsistenciaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CircuitoController;
 use App\Http\Controllers\ComunicacionController;
@@ -20,7 +20,7 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:lo
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Protected application routes
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth:web', 'active', 'auth.session'])->group(function () {
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -32,13 +32,18 @@ Route::middleware('auth')->group(function () {
     Route::get('/conteos', [ConteoController::class, 'index'])->name('conteos.index');
     Route::get('/conteos/crear', [ConteoController::class, 'create'])->name('conteos.create');
     Route::post('/conteos', [ConteoController::class, 'store'])->name('conteos.store');
+    Route::get('/conteos/{conteo}/revisiones', [ConteoController::class, 'revisiones'])->name('conteos.revisiones');
+    Route::patch('/conteos/{conteo}/validar', [ConteoController::class, 'validar'])->name('conteos.validar');
+    Route::resource('asistencias', AsistenciaController::class)->only(['index', 'create', 'store']);
 
-    // Gestión operativa incluida en el perfil aprobado.
-    Route::resource('actividades', ActividadController::class)
-        ->parameters(['actividades' => 'actividad']);
+    // Se conserva el código heredado de actividades sin exponer módulos fuera del alcance vigente.
     Route::resource('comunicaciones', ComunicacionController::class)
         ->parameters(['comunicaciones' => 'comunicacion'])
         ->only(['index', 'create', 'store', 'show']);
+    Route::get('/comunicaciones/{comunicacion}/evidencia', [ComunicacionController::class, 'archivo'])
+        ->name('comunicaciones.archivo');
+    Route::post('/comunicaciones/{comunicacion}/evidencia', [ComunicacionController::class, 'subirEvidencia'])
+        ->name('comunicaciones.evidencia');
     Route::get('/reportes', [ReporteController::class, 'index'])->name('reportes.index');
     Route::get('/reportes/exportar', [ReporteController::class, 'exportar'])->name('reportes.exportar');
 
@@ -59,6 +64,7 @@ Route::middleware('auth')->group(function () {
         // Modelo Predictivo Holt
         Route::get('/prediccion', [PrediccionController::class, 'index'])->name('prediccion.index');
         Route::post('/prediccion/ejecutar', [PrediccionController::class, 'ejecutar'])->name('prediccion.ejecutar');
+        Route::post('/prediccion/probar-csv', [PrediccionController::class, 'ejecutar'])->name('prediccion.probar-csv');
         Route::get('/prediccion/{id}/resultado', [PrediccionController::class, 'resultado'])->name('prediccion.resultado');
 
         // Gestión de Usuarios y Designaciones Pastorales

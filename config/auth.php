@@ -42,7 +42,13 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'api' => [
+            'driver' => 'mobile-token',
+            'provider' => 'users',
+        ],
     ],
+
+    'mobile_token_minutes' => (int) env('MOBILE_TOKEN_MINUTES', 480),
 
     /*
     |--------------------------------------------------------------------------

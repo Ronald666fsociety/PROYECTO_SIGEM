@@ -22,20 +22,21 @@ class StoreComunicacionRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return $this->user()?->puedePublicarCirculares() ?? false;
     }
 
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
         return [
-            'tipo' => ['required', 'in:circular,aviso,informe,solicitud,respuesta'],
+            'tipo' => ['required', 'in:circular'],
             'nivel' => ['required', 'in:iglesia,circuito,distrito'],
             'iglesia_id' => ['nullable', 'required_if:nivel,iglesia', 'integer', 'exists:iglesias,id'],
             'circuito_id' => ['nullable', 'required_if:nivel,circuito', 'integer', 'exists:circuitos,id'],
             'titulo' => ['required', 'string', 'max:255'],
             'contenido' => ['required', 'string', 'max:5000'],
             'prioridad' => ['required', 'in:normal,urgente'],
+            'imagen_evidencia' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
     }
 
@@ -45,6 +46,9 @@ class StoreComunicacionRequest extends FormRequest
         return [
             'iglesia_id.required_if' => 'Seleccione la iglesia destinataria.',
             'circuito_id.required_if' => 'Seleccione el circuito destinatario.',
+            'imagen_evidencia.image' => 'El archivo adjunto debe ser una imagen válida de la nota firmada.',
+            'imagen_evidencia.mimes' => 'La evidencia debe estar en formato JPG, JPEG, PNG o WEBP.',
+            'imagen_evidencia.max' => 'La imagen de la nota firmada no debe superar los 5 MB.',
         ];
     }
 }

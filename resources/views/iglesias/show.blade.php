@@ -56,7 +56,7 @@
             </div>
             <div class="col-md-3 col-6">
                 <div class="p-3 border rounded text-center">
-                    <div class="fw-bold text-dark" style="font-size:1.2rem;">{{ $iglesia->fecha_fundacion?->format('d/m/Y') ?? '1970' }}</div>
+                    <div class="fw-bold text-dark" style="font-size:1.2rem;">{{ $iglesia->fecha_fundacion?->format('d/m/Y') ?? 'Sin registro' }}</div>
                     <div style="font-size:0.75rem; color:#64748b;">Fundacion</div>
                 </div>
             </div>
@@ -100,9 +100,10 @@
         <div class="card h-100">
             <div class="card-header">
                 <i class="bi bi-graph-up text-primary"></i>
-                Evolucion Ultimos 12 Meses
+                Últimos cortes reales validados
             </div>
             <div class="card-body">
+                <p class="small text-muted">Membresía registrada en los últimos 12 cortes reales validados disponibles. No representa asistencia ni incluye borradores.</p>
                 <div style="height: 250px;">
                     <canvas id="chartIglesia"></canvas>
                 </div>

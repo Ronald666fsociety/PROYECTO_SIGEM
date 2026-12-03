@@ -1,0 +1,12 @@
+<?php
+
+return [
+    'paths' => ['api/*'],
+    'allowed_methods' => ['GET', 'POST', 'PATCH', 'OPTIONS'],
+    'allowed_origins' => array_filter(explode(',', env('MOBILE_ALLOWED_ORIGINS', 'https://localhost,http://localhost,capacitor://localhost'))),
+    'allowed_origins_patterns' => [],
+    'allowed_headers' => ['Accept', 'Authorization', 'Content-Type'],
+    'exposed_headers' => [],
+    'max_age' => 600,
+    'supports_credentials' => false,
+];

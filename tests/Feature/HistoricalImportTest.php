@@ -23,6 +23,7 @@ class HistoricalImportTest extends TestCase
             'archivo_csv' => UploadedFile::fake()->createWithContent('historico.csv', $csv),
             'fuente_datos' => 'Padrón distrital autorizado',
             'version_datos' => 'corte-2025',
+            'confirmacion_origen' => '1',
         ]);
 
         $response->assertRedirect()->assertSessionHas('error');
@@ -39,6 +40,7 @@ class HistoricalImportTest extends TestCase
             'archivo_csv' => UploadedFile::fake()->createWithContent('historico.csv', $csv),
             'fuente_datos' => 'Padrón distrital autorizado',
             'version_datos' => 'corte-2025',
+            'confirmacion_origen' => '1',
             'observaciones_calidad' => 'Revisado con responsables locales.',
         ]);
 

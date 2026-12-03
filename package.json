@@ -4,9 +4,14 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "mobile:build": "vite build --config vite.mobile.config.js",
+        "mobile:sync": "npm run mobile:build && cap sync android",
+        "mobile:test": "node --test tests/mobile/*.test.mjs",
+        "android:debug": "npm run mobile:sync && powershell -NoProfile -File android/build-local.ps1"
     },
     "devDependencies": {
+        "@capacitor/cli": "^8.6.0",
         "@tailwindcss/vite": "^4.0.0",
         "concurrently": "^10.0.3",
         "laravel-vite-plugin": "^3.1",
@@ -17,6 +22,8 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
+        "@capacitor/android": "^8.6.0",
+        "@capacitor/core": "^8.6.0",
         "admin-lte": "^4.0.0-beta3"
     }
 }

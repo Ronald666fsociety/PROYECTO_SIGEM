@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
-use App\Models\Iglesia;
 use App\Models\Circuito;
+use App\Models\Iglesia;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
@@ -24,7 +26,7 @@ class UserController extends Controller
             $buscar = $request->buscar;
             $query->where(function ($q) use ($buscar) {
                 $q->where('name', 'like', "%{$buscar}%")
-                  ->orWhere('email', 'like', "%{$buscar}%");
+                    ->orWhere('email', 'like', "%{$buscar}%");
             });
         }
 
@@ -55,7 +57,7 @@ class UserController extends Controller
         ]);
 
         // If local role, assign circuit automatically from church
-        if ($validated['rol'] === 'local' && !empty($validated['iglesia_id'])) {
+        if ($validated['rol'] === 'local' && ! empty($validated['iglesia_id'])) {
             $iglesia = Iglesia::find($validated['iglesia_id']);
             if ($iglesia) {
                 $validated['circuito_id'] = $iglesia->circuito_id;
@@ -85,7 +87,7 @@ class UserController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:150',
-            'email' => 'required|email|max:100|unique:users,email,' . $usuario->id,
+            'email' => 'required|email|max:100|unique:users,email,'.$usuario->id,
             'password' => 'nullable|string|min:6',
             'rol' => 'required|in:admin,distrito,circuito,local',
             'iglesia_id' => 'nullable|required_if:rol,local|exists:iglesias,id',
@@ -94,21 +96,27 @@ class UserController extends Controller
             'estado' => 'required|in:activo,inactivo',
         ]);
 
-        if (!empty($validated['password'])) {
+        if (! empty($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);
         } else {
             unset($validated['password']);
         }
 
-        if ($validated['rol'] === 'local' && !empty($validated['iglesia_id'])) {
-            $iglesia = Iglesia::find($validated['iglesia_id']);
-            if ($iglesia) {
-                $validated['circuito_id'] = $iglesia->circuito_id;
-                $iglesia->update(['pastor_nombre' => $validated['name']]);
+        DB::transaction(function () use ($usuario, $validated): void {
+            if ($validated['estado'] !== 'activo' || ! in_array($validated['rol'], User::ROLES_DISTRITALES, true)) {
+                $this->protegerUltimaAdministracion($usuario);
             }
-        }
 
-        $usuario->update($validated);
+            if ($validated['rol'] === 'local' && ! empty($validated['iglesia_id'])) {
+                $iglesia = Iglesia::find($validated['iglesia_id']);
+                if ($iglesia) {
+                    $validated['circuito_id'] = $iglesia->circuito_id;
+                    $iglesia->update(['pastor_nombre' => $validated['name']]);
+                }
+            }
+
+            $usuario->update($validated);
+        }, 3);
 
         return redirect()->route('usuarios.index')
             ->with('success', 'Datos del usuario / pastor actualizados exitosamente.');
@@ -120,9 +128,29 @@ class UserController extends Controller
             return back()->with('error', 'No puede deshabilitar su propia cuenta activa.');
         }
 
-        $usuario->update(['estado' => 'inactivo']);
+        DB::transaction(function () use ($usuario): void {
+            $this->protegerUltimaAdministracion($usuario);
+            $usuario->update(['estado' => 'inactivo']);
+        }, 3);
 
         return redirect()->route('usuarios.index')
             ->with('success', 'El usuario ha sido marcado como inactivo.');
+    }
+
+    private function protegerUltimaAdministracion(User $usuario): void
+    {
+        // Block simultaneous deactivations from each taking the other account as a fallback.
+        $administracionActiva = User::query()
+            ->whereIn('rol', User::ROLES_DISTRITALES)
+            ->where('estado', 'activo')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('id');
+
+        if ($administracionActiva->count() === 1 && $administracionActiva->contains($usuario->id)) {
+            throw ValidationException::withMessages([
+                'estado' => 'Debe conservar al menos una cuenta administrativa activa.',
+            ]);
+        }
     }
 }

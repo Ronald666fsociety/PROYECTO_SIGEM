@@ -8,9 +8,11 @@
     <a href="{{ route('membresia.index') }}" class="btn btn-sigem-outline btn-sm">
         <i class="bi bi-arrow-left me-1"></i> Volver a Membresia
     </a>
-    <a href="{{ route('membresia.edit', $miembro) }}" class="btn btn-sigem btn-sm">
+    @if(!auth()->user()->isCircuito())
+<a href="{{ route('membresia.edit', $miembro) }}" class="btn btn-sigem btn-sm">
         <i class="bi bi-pencil me-1"></i> Editar Datos
     </a>
+@endif
 </div>
 
 <div class="card">

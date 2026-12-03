@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Evaluación predictiva')
-@section('page_title', 'Modelo predictivo exploratorio basado en Holt')
+@section('page_title', 'Modelo estadístico de Holt')
 
 @section('content')
 @php
@@ -21,12 +21,12 @@
                 <i class="bi bi-diagram-3-fill fs-5"></i>
             </div>
             <div>
-                <h6 class="fw-bold mb-2">Protocolo temporal definido en el Proyecto de Grado</h6>
+                <h6 class="fw-bold mb-2">Evaluación temporal de la membresía registrada</h6>
                 <p class="mb-2 text-muted" style="font-size:.84rem;line-height:1.6;">
-                    SIGEM agrega los cortes de las 24 iglesias en una sola serie mensual distrital. Con 36 meses, utiliza los primeros 30 para desarrollo y reserva los últimos 6 para comprobación final. Dentro del desarrollo aplica siete orígenes expansivos, desde 18 hasta 24 meses, y evalúa horizontes de 1 a 6 meses.
+                    La plataforma utiliza únicamente cortes mensuales validados, con una cobertura comparable de las iglesias. La asistencia se registra por separado y no alimenta a Holt. Antes de ejecutar, se comprueban la continuidad, la cobertura y el origen real o sintético de los datos.
                 </p>
                 <p class="mb-0 text-muted" style="font-size:.84rem;line-height:1.6;">
-                    Holt es el aporte predictivo obligatorio y se compara bajo las mismas condiciones con último valor, suavizamiento exponencial simple y regresión lineal temporal. El resultado se informa con MAE y RMSE; no se presupone que Holt será superior.
+                    El protocolo operativo inicial utiliza 18 meses de ajuste y reserva un bloque posterior para comprobación final. El horizonte se limita según la historia disponible, hasta seis meses. Es una política exploratoria de esta versión, no un mínimo universal de Holt. Se comparan cuatro métodos con el Error Absoluto Medio y la Raíz del Error Cuadrático Medio, sin presuponer que Holt será superior.
                 </p>
             </div>
         </div>
@@ -44,7 +44,7 @@
 
 <div class="row g-3 mb-4">
     <div class="col-xl-4">
-        <div class="card">
+        <div class="card card-outline card-primary">
             <div class="card-header"><i class="bi bi-play-circle-fill text-primary"></i> Ejecutar evaluación</div>
             <div class="card-body">
                 <form method="POST" action="{{ route('prediccion.ejecutar') }}" id="formPrediccion">
@@ -52,11 +52,14 @@
                     <div class="mb-3">
                         <label class="form-label fw-semibold" for="horizonte">Horizonte del pronóstico final</label>
                         <select name="horizonte" id="horizonte" class="form-select" required>
-                            @for($mes = 1; $mes <= 6; $mes++)
-                                <option value="{{ $mes }}" @selected($mes === 6)>{{ $mes }} {{ $mes === 1 ? 'mes' : 'meses' }}</option>
+                            @for($mes = 1; $mes <= $horizonteMaximo; $mes++)
+                                <option value="{{ $mes }}" @selected($mes === $horizonteMaximo)>{{ $mes }} {{ $mes === 1 ? 'mes' : 'meses' }}</option>
                             @endfor
+                            @if($horizonteMaximo === 0)
+                                <option value="" selected>Historia insuficiente para el protocolo actual</option>
+                            @endif
                         </select>
-                        <div class="form-text">El perfil delimita el horizonte máximo a seis meses.</div>
+                        <div class="form-text">El límite disponible conserva meses posteriores para desarrollo y comprobación. Se verificará la comparabilidad antes de ejecutar.</div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Aporte integrado</label>
@@ -67,15 +70,40 @@
                         <input type="text" class="form-control" value="{{ $serieHistorica->count() }} totales mensuales distritales" readonly>
                         <div class="form-text">El motor verificará continuidad y cobertura de las 24 iglesias antes de evaluar.</div>
                     </div>
-                    <button type="submit" class="btn btn-sigem w-100" id="btnEjecutar">
+                    <button type="submit" class="btn btn-sigem w-100" id="btnEjecutar" @disabled($horizonteMaximo === 0)>
                         <i class="bi bi-play-fill me-1"></i> Evaluar y pronosticar
                     </button>
                 </form>
             </div>
         </div>
 
+        @if(app()->isLocal())
+        <div class="card card-outline card-warning" id="prueba-csv">
+            <div class="card-header"><i class="bi bi-file-earmark-spreadsheet text-primary"></i> Probar Holt con un CSV</div>
+            <div class="card-body">
+                <p class="text-muted small">Usa un archivo de demostración con conteos sintéticos. El resultado se muestra en pantalla y la prueba es temporal.</p>
+                <form method="POST" action="{{ route('prediccion.probar-csv') }}" enctype="multipart/form-data">
+                    @csrf
+                    <div class="mb-3">
+                        <label for="archivo_prueba" class="form-label fw-semibold">Archivo CSV de prueba</label>
+                        <input type="file" name="archivo_prueba" id="archivo_prueba" class="form-control" accept=".csv,.txt" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="horizonte_prueba" class="form-label fw-semibold">Horizonte del pronóstico</label>
+                        <select name="horizonte" id="horizonte_prueba" class="form-select" required>
+                            @for($mes = 1; $mes <= 6; $mes++)
+                                <option value="{{ $mes }}" @selected($mes === 6)>{{ $mes }} {{ $mes === 1 ? 'mes' : 'meses' }}</option>
+                            @endfor
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-sigem-outline w-100">Ejecutar prueba de Holt</button>
+                </form>
+            </div>
+        </div>
+        @endif
+
         @if($ultimaPrediccion)
-        <div class="card">
+        <div class="card card-outline card-info">
             <div class="card-header"><i class="bi bi-clipboard-data-fill text-primary"></i> Última evaluación</div>
             <div class="card-body">
                 <div class="d-flex justify-content-between mb-2">
@@ -89,15 +117,15 @@
                     <strong class="text-end">{{ $ultimaPrediccion->estado_evaluacion_display }}</strong>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted">Menor MAE final</span>
+                    <span class="text-muted">Menor error absoluto medio final</span>
                     <strong>{{ $nombresMetodos[$ultimaPrediccion->mejor_metodo] ?? 'Sin determinar' }}</strong>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted">MAE de Holt</span>
+                    <span class="text-muted">Error Absoluto Medio de Holt</span>
                     <strong>{{ number_format((float) $ultimaPrediccion->mae, 2) }}</strong>
                 </div>
                 <div class="d-flex justify-content-between mb-3">
-                    <span class="text-muted">RMSE de Holt</span>
+                    <span class="text-muted">Raíz del Error Cuadrático Medio de Holt</span>
                     <strong>{{ number_format((float) $ultimaPrediccion->rmse, 2) }}</strong>
                 </div>
                 <a href="{{ route('prediccion.resultado', $ultimaPrediccion) }}" class="btn btn-sigem-outline btn-sm w-100">
@@ -119,7 +147,7 @@
     </div>
 </div>
 
-<div class="card">
+<div class="card" id="historial-evaluaciones">
     <div class="card-header"><i class="bi bi-clock-history text-primary"></i> Historial de evaluaciones</div>
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -129,9 +157,9 @@
                         <th>Fecha</th>
                         <th>Datos</th>
                         <th>Conclusión</th>
-                        <th>Mejor MAE final</th>
-                        <th>MAE Holt</th>
-                        <th>RMSE Holt</th>
+                        <th>Menor error absoluto medio final</th>
+                        <th>Error Absoluto Medio de Holt</th>
+                        <th>Raíz del Error Cuadrático Medio de Holt</th>
                         <th>Orígenes de desarrollo</th>
                         <th></th>
                     </tr>
@@ -155,6 +183,9 @@
             </table>
         </div>
     </div>
+    @if($predicciones->hasPages())
+    <div class="card-footer bg-white">{{ $predicciones->links() }}</div>
+    @endif
 </div>
 @endsection
 

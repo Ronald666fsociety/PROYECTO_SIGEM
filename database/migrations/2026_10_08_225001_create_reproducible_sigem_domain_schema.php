@@ -201,7 +201,7 @@ return new class extends Migration
                 $table->boolean('leido')->default(false);
                 $table->dateTime('fecha_lectura')->nullable();
                 $table->timestamps();
-                $table->unique(['comunicacion_id', 'destinatario_id']);
+                $table->unique(['comunicacion_id', 'destinatario_id'], 'com_destinatarios_com_dest_unique');
             });
             $createdTables[] = 'comunicacion_destinatarios';
         }

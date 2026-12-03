@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Las evidencias antiguas se sirven únicamente a través del controlador.
+    RewriteRule ^storage/circulares(?:/|$) - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

@@ -1,11 +1,11 @@
 @extends('layouts.app')
-@section('title', 'Nueva comunicación')
-@section('page_title', 'Nueva comunicación interna')
+@section('title', 'Publicar circular')
+@section('page_title', 'Publicar circular interna')
 @section('content')
 <div class="card">
     <div class="card-header"><i class="bi bi-send-fill text-primary"></i> Destino y contenido</div>
     <div class="card-body">
-        <form method="POST" action="{{ route('comunicaciones.store') }}">
+        <form method="POST" action="{{ route('comunicaciones.store') }}" enctype="multipart/form-data">
             @csrf
             <div class="row g-3">
                 <div class="col-md-4">
@@ -44,7 +44,7 @@
                 <div class="col-md-4">
                     <label for="tipo" class="form-label fw-semibold">Tipo</label>
                     <select id="tipo" name="tipo" class="form-select" required>
-                        @foreach(['circular' => 'Circular', 'aviso' => 'Aviso', 'informe' => 'Informe', 'solicitud' => 'Solicitud', 'respuesta' => 'Respuesta'] as $valor => $texto)
+                        @foreach(['circular' => 'Circular'] as $valor => $texto)
                             <option value="{{ $valor }}" @selected(old('tipo') === $valor)>{{ $texto }}</option>
                         @endforeach
                     </select>
@@ -63,7 +63,22 @@
                 <div class="col-12">
                     <label for="contenido" class="form-label fw-semibold">Mensaje</label>
                     <textarea id="contenido" name="contenido" rows="7" class="form-control" maxlength="5000" required>{{ old('contenido') }}</textarea>
-                    <div class="form-text">Este módulo es sólo para comunicación interna del sistema; no realiza envíos masivos externos.</div>
+                    <div class="form-text">Circular institucional para consulta de los usuarios autorizados del ámbito seleccionado.</div>
+                </div>
+                <div class="col-12">
+                    <label for="imagen_evidencia" class="form-label fw-semibold">
+                        <i class="bi bi-file-earmark-image text-primary me-1"></i> Evidencia documental: Nota con firmas (Opcional)
+                    </label>
+                    <input type="file" id="imagen_evidencia" name="imagen_evidencia" class="form-control" accept="image/jpeg,image/png,image/webp">
+                    <div class="form-text">
+                        Adjunte fotografía o escaneo de la circular física con sellos y firmas autorizadas (JPG, PNG o WEBP, máx. 5 MB). Estará visible en la plataforma web y en la aplicación móvil.
+                    </div>
+                    <div id="evidenciaPreviewWrap" class="mt-3 d-none">
+                        <div class="p-3 border rounded-3 bg-light d-inline-block">
+                            <div class="small fw-semibold text-secondary mb-2"><i class="bi bi-eye me-1"></i> Vista previa de la nota firmada:</div>
+                            <img id="evidenciaPreviewImg" src="" alt="Vista previa de nota firmada" class="img-fluid rounded border shadow-sm" style="max-height: 280px;">
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="d-flex justify-content-end gap-2 mt-4">
@@ -88,6 +103,26 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     nivel?.addEventListener('change', actualizar);
     actualizar();
+
+    const inputImagen = document.getElementById('imagen_evidencia');
+    const previewWrap = document.getElementById('evidenciaPreviewWrap');
+    const previewImg = document.getElementById('evidenciaPreviewImg');
+    inputImagen?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) {
+            previewWrap?.classList.add('d-none');
+            if (previewImg) previewImg.src = '';
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            if (previewImg && ev.target?.result) {
+                previewImg.src = ev.target.result;
+                previewWrap?.classList.remove('d-none');
+            }
+        };
+        reader.readAsDataURL(file);
+    });
 });
 </script>
 @endpush

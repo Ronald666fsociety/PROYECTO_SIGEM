@@ -22,7 +22,7 @@ class JurisdictionSecurityTest extends TestCase
             'anio' => 2025,
             'mes' => 12,
             'total_activos' => 50,
-            'estado' => 'cerrado',
+            'estado' => 'borrador',
         ]);
 
         $response->assertForbidden();
@@ -33,7 +33,7 @@ class JurisdictionSecurityTest extends TestCase
     {
         [, $circuitUser, $otherChurch] = $this->organization();
 
-        $response = $this->actingAs($circuitUser)->post(route('actividades.store'), [
+        $response = $this->actingAs($circuitUser)->post('/actividades', [
             'nivel' => 'iglesia',
             'iglesia_id' => $otherChurch->id,
             'titulo' => 'Actividad ajena',
@@ -42,15 +42,15 @@ class JurisdictionSecurityTest extends TestCase
             'estado' => 'programada',
         ]);
 
-        $response->assertForbidden();
+        $response->assertNotFound();
         $this->assertDatabaseCount('actividades', 0);
     }
 
-    public function test_local_activity_is_forced_to_the_assigned_church(): void
+    public function test_activities_are_not_exposed_outside_the_current_scope(): void
     {
         [$local, , $otherChurch] = $this->organization();
 
-        $response = $this->actingAs($local)->post(route('actividades.store'), [
+        $response = $this->actingAs($local)->post('/actividades', [
             'nivel' => 'distrito',
             'iglesia_id' => $otherChurch->id,
             'titulo' => 'Reunión local',
@@ -59,12 +59,8 @@ class JurisdictionSecurityTest extends TestCase
             'estado' => 'programada',
         ]);
 
-        $response->assertRedirect();
-        $this->assertDatabaseHas('actividades', [
-            'titulo' => 'Reunión local',
-            'nivel' => 'iglesia',
-            'iglesia_id' => $local->iglesia_id,
-        ]);
+        $response->assertNotFound();
+        $this->assertDatabaseCount('actividades', 0);
     }
 
     public function test_predictive_api_is_restricted_to_district_roles(): void
