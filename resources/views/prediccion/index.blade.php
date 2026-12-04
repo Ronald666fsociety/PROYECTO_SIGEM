@@ -14,20 +14,22 @@
     ];
 @endphp
 
-<div class="card mb-4" style="border-left:4px solid var(--sigem-accent);">
+<div class="card mb-3 k-module-intro">
     <div class="card-body">
         <div class="d-flex align-items-start gap-3">
-            <div class="d-flex align-items-center justify-content-center text-white flex-shrink-0" style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#c49a2a,#dbb548);">
+            <div class="k-module-intro-icon" aria-hidden="true">
                 <i class="bi bi-diagram-3-fill fs-5"></i>
             </div>
             <div>
-                <h6 class="fw-bold mb-2">Evaluación temporal de la membresía registrada</h6>
-                <p class="mb-2 text-muted" style="font-size:.84rem;line-height:1.6;">
-                    La plataforma utiliza únicamente cortes mensuales validados, con una cobertura comparable de las iglesias. La asistencia se registra por separado y no alimenta a Holt. Antes de ejecutar, se comprueban la continuidad, la cobertura y el origen real o sintético de los datos.
-                </p>
-                <p class="mb-0 text-muted" style="font-size:.84rem;line-height:1.6;">
-                    El protocolo operativo inicial utiliza 18 meses de ajuste y reserva un bloque posterior para comprobación final. El horizonte se limita según la historia disponible, hasta seis meses. Es una política exploratoria de esta versión, no un mínimo universal de Holt. Se comparan cuatro métodos con el Error Absoluto Medio y la Raíz del Error Cuadrático Medio, sin presuponer que Holt será superior.
-                </p>
+                <h2 class="h5 fw-bold mb-2">Pronóstico de miembros registrados</h2>
+                <p class="mb-2">La evaluación usa cortes mensuales validados y exige una cobertura comparable de las iglesias.</p>
+                @if($serieHistorica->isEmpty())
+                    <a class="btn btn-sigem" href="{{ route('conteos.importar') }}"><i class="bi bi-cloud-arrow-up me-1"></i> Cargar históricos</a>
+                @endif
+                <details class="k-module-details mt-3">
+                    <summary>Cómo se evalúan los cuatro modelos</summary>
+                    <p class="mb-0">El protocolo utiliza 18 meses para el ajuste inicial y reserva observaciones posteriores para la comprobación. Compara los cuatro modelos en el mismo bloque, con el Error Absoluto Medio y la Raíz del Error Cuadrático Medio. El horizonte disponible llega hasta seis meses según la serie.</p>
+                </details>
             </div>
         </div>
     </div>

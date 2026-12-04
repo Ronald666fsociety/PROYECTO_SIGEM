@@ -4,8 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Iglesia;
 use App\Models\Miembro;
+use App\Models\User;
+use App\Services\MembresiaExportacion;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class MembresiaController extends Controller
 {
@@ -40,46 +45,95 @@ class MembresiaController extends Controller
         abort(403, 'Acceso no autorizado.');
     }
 
-    public function index(Request $request)
+    public function index(Request $request): View
     {
         $user = $request->user();
-        $query = Miembro::with('iglesia.circuito');
+        $filtros = $this->filtrosListado($request);
+        $miembros = $this->consultaListado($user, $filtros)->paginate(20)->appends($filtros);
+        $iglesias = $user->filtrarIglesias(Iglesia::query())
+            ->where('estado', 'activo')
+            ->orderBy('nombre')
+            ->get();
+        $puedeRegistrar = $user->hasAccesoDistrito() || $user->isLocal();
 
-        // Scope by institutional role
-        if ($user->isLocal()) {
-            $query->where('iglesia_id', $user->iglesia_id);
-            $iglesias = Iglesia::where('id', $user->iglesia_id)->get();
-        } elseif ($user->isCircuito()) {
-            $query->whereHas('iglesia', function ($q) use ($user) {
-                $q->where('circuito_id', $user->circuito_id);
-            });
-            $iglesias = Iglesia::where('circuito_id', $user->circuito_id)->where('estado', 'activo')->get();
-        } else {
-            $iglesias = Iglesia::where('estado', 'activo')->orderBy('nombre')->get();
+        return view('membresia.index', compact('miembros', 'iglesias', 'filtros', 'puedeRegistrar'));
+    }
+
+    public function exportar(Request $request, string $formato, MembresiaExportacion $exportacion): Response
+    {
+        $user = $request->user();
+        $filtros = $this->filtrosListado($request);
+        $consulta = $this->consultaListado($user, $filtros);
+        $filas = $exportacion->filas($consulta->lazy(500));
+        $demostracion = (bool) config('sigem.demo_mode');
+        $nombre = ($demostracion ? 'demostracion_' : '').'membresia-kollasuyo';
+        $headers = ['Cache-Control' => 'private, no-store'];
+
+        return match ($formato) {
+            'xlsx' => response($exportacion->excel($filas, $demostracion), 200, $headers + [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="'.$nombre.'.xlsx"',
+            ]),
+            'pdf' => response($exportacion->pdf($filas, $demostracion), 200, $headers + [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="'.$nombre.'.pdf"',
+            ]),
+            'imprimir' => response()->view('membresia.imprimir', [
+                'filas' => $filas,
+                'columnas' => MembresiaExportacion::COLUMNAS,
+                'demostracion' => $demostracion,
+            ], 200, $headers),
+        };
+    }
+
+    /** @return array{iglesia_id?: int|null, categoria?: string|null, estado?: string|null, buscar?: string|null} */
+    private function filtrosListado(Request $request): array
+    {
+        $filtros = $request->validate([
+            'iglesia_id' => ['nullable', 'integer', 'min:1'],
+            'categoria' => ['nullable', 'in:miembro_pleno,miembro_preparatorio,simpatizante,nino'],
+            'estado' => ['nullable', 'in:activo,inactivo,transferido,fallecido'],
+            'buscar' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        if ($request->user()->isLocal()) {
+            unset($filtros['iglesia_id']);
         }
 
-        // Additional filters
-        if (! $user->isLocal() && $request->filled('iglesia_id')) {
-            $query->where('iglesia_id', $request->iglesia_id);
-        }
-        if ($request->filled('categoria')) {
-            $query->where('categoria', $request->categoria);
-        }
-        if ($request->filled('estado')) {
-            $query->where('estado', $request->estado);
-        }
-        if ($request->filled('buscar')) {
-            $buscar = $request->buscar;
-            $query->where(function ($q) use ($buscar) {
-                $q->where('nombres', 'like', "%{$buscar}%")
-                    ->orWhere('apellidos', 'like', "%{$buscar}%")
-                    ->orWhere('ci', 'like', "%{$buscar}%");
-            });
+        return array_filter($filtros, static fn ($valor): bool => $valor !== null);
+    }
+
+    /**
+     * @param  array{iglesia_id?: int, categoria?: string, estado?: string, buscar?: string}  $filtros
+     * @return Builder<Miembro>
+     */
+    private function consultaListado(User $user, array $filtros): Builder
+    {
+        abort_unless(
+            $user->hasAccesoDistrito() || ($user->isLocal() && $user->iglesia_id) || ($user->isCircuito() && $user->circuito_id),
+            403,
+        );
+
+        $consulta = Miembro::query()->with('iglesia.circuito');
+        if (! $user->hasAccesoDistrito()) {
+            $consulta->whereHas('iglesia', fn (Builder $iglesia) => $user->filtrarIglesias($iglesia));
         }
 
-        $miembros = $query->orderBy('apellidos')->orderBy('id')->paginate(20)->withQueryString();
+        foreach (['iglesia_id', 'categoria', 'estado'] as $columna) {
+            if (isset($filtros[$columna])) {
+                $consulta->where($columna, $filtros[$columna]);
+            }
+        }
 
-        return view('membresia.index', compact('miembros', 'iglesias'));
+        if (isset($filtros['buscar'])) {
+            $patron = '%'.$filtros['buscar'].'%';
+            $consulta->where(fn (Builder $coincidencias) => $coincidencias
+                ->where('nombres', 'like', $patron)
+                ->orWhere('apellidos', 'like', $patron)
+                ->orWhere('ci', 'like', $patron));
+        }
+
+        return $consulta->orderBy('apellidos')->orderBy('id');
     }
 
     public function create()

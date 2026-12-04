@@ -16,7 +16,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $iglesias = $user->filtrarIglesias(Iglesia::query())->where('estado', 'activo')->get();
-        $query = ConteoMembresia::query()->visiblesPara($user)->validadosReales()->whereIn('iglesia_id', $iglesias->pluck('id'));
+        $query = ConteoMembresia::query()->visiblesPara($user)->validadosDelEntorno()->whereIn('iglesia_id', $iglesias->pluck('id'));
         $ultimoConteo = (clone $query)->orderByDesc('anio')->orderByDesc('mes')->first();
         $corte = $ultimoConteo ? (clone $query)->where('anio', $ultimoConteo->anio)->where('mes', $ultimoConteo->mes)->get() : collect();
         $totalActual = $corte->isEmpty() ? null : $corte->sum('total_activos');

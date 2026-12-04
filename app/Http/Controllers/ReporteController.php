@@ -116,7 +116,7 @@ class ReporteController extends Controller
             });
 
             fclose($stream);
-        }, "reporte_membresia_{$anio}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }, (config('sigem.demo_mode') ? 'demostracion_' : '')."reporte_membresia_{$anio}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     private function textoCsv(?string $value): ?string
@@ -130,7 +130,8 @@ class ReporteController extends Controller
 
     private function selectedYear(Request $request): int
     {
-        $anio = $request->integer('anio', (int) date('Y'));
+        $ultimoAnio = config('sigem.demo_mode') ? $this->conteosPermitidos($request->user())->max('anio') : null;
+        $anio = $request->integer('anio', (int) ($ultimoAnio ?? date('Y')));
 
         return min(max($anio, 2023), 2100);
     }
@@ -139,11 +140,11 @@ class ReporteController extends Controller
     private function iglesiasPermitidas(User $user, int $anio): Collection
     {
         return Iglesia::query()
-            ->with(['circuito', 'conteos' => fn (HasMany $query) => $query->validadosReales()->where('anio', $anio)])
+            ->with(['circuito', 'conteos' => fn (HasMany $query) => $query->validadosDelEntorno()->where('anio', $anio)])
             ->when($user->isLocal(), fn (Builder $query) => $query->whereKey($user->iglesia_id))
             ->when($user->isCircuito(), fn (Builder $query) => $query->where('circuito_id', $user->circuito_id))
             ->where(function (Builder $query) use ($anio): void {
-                $query->where('estado', 'activo')->orWhereHas('conteos', fn (Builder $conteos) => $conteos->validadosReales()->where('anio', $anio));
+                $query->where('estado', 'activo')->orWhereHas('conteos', fn (Builder $conteos) => $conteos->validadosDelEntorno()->where('anio', $anio));
             })
             ->orderBy('nombre')
             ->get();
@@ -152,7 +153,7 @@ class ReporteController extends Controller
     private function conteosPermitidos(User $user): Builder
     {
         return ConteoMembresia::query()
-            ->validadosReales()
+            ->validadosDelEntorno()
             ->when($user->isLocal(), fn (Builder $query) => $query->where('iglesia_id', $user->iglesia_id))
             ->when($user->isCircuito(), fn (Builder $query) => $query->whereHas(
                 'iglesia',

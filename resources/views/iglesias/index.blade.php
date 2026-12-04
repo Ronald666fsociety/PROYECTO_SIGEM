@@ -1,90 +1,124 @@
 @extends('layouts.app')
 
-@section('title', 'Iglesias y Circuitos')
-@section('page_title', 'Padron Distrital de Iglesias y Circuitos')
+@php
+    $usuario = Auth::user();
+    $esDistrital = $usuario->hasAccesoDistrito();
+    $titulo = match ($usuario->rol) {
+        'local' => 'Mi iglesia',
+        'circuito' => 'Iglesias del circuito',
+        default => 'Iglesias y circuitos',
+    };
+    $hayFiltros = $buscar !== '' || $circuitoId !== false;
+    $circuitoSeleccionado = $circuitos->firstWhere('id', $circuitoId);
+@endphp
+
+@section('title', 'Iglesias')
+@section('page_title', $titulo)
 
 @section('content')
-@if(Auth::user()?->hasAccesoDistrito())
-<div class="d-flex justify-content-end gap-2 mb-3">
-    <a href="{{ route('circuitos.index') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-diagram-3 me-1"></i> Gestionar circuitos</a>
-    <a href="{{ route('iglesias.create') }}" class="btn btn-sigem btn-sm"><i class="bi bi-plus-lg me-1"></i> Nueva iglesia</a>
-</div>
-@endif
+<div class="territorio">
+    @if($esDistrital)
+        <div class="territorio-toolbar">
+            <nav class="territorio-nav" aria-label="Organización territorial">
+                <a href="{{ route('iglesias.index') }}" aria-current="page"><i class="bi bi-building" aria-hidden="true"></i> Iglesias</a>
+                <a href="{{ route('circuitos.index') }}"><i class="bi bi-diagram-3" aria-hidden="true"></i> Circuitos</a>
+            </nav>
+            <a href="{{ route('iglesias.create') }}" class="territorio-action territorio-action-primary">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva iglesia
+            </a>
+        </div>
+    @endif
 
-<!-- Filter -->
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="GET" action="{{ route('iglesias.index') }}" class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <label class="form-label fw-semibold" style="font-size:0.8rem;">Filtrar por Circuito</label>
-                <select name="circuito_id" class="form-select form-select-sm">
-                    <option value="">Todos los circuitos (4)</option>
-                    @foreach($circuitos as $c)
-                        <option value="{{ $c->id }}" {{ request('circuito_id') == $c->id ? 'selected' : '' }}>
-                            {{ $c->nombre }}
-                        </option>
-                    @endforeach
-                </select>
+    @unless($usuario->isLocal())
+        <form method="GET" action="{{ route('iglesias.index') }}" class="territorio-filters" aria-label="Filtros de iglesias">
+            <div class="territorio-search">
+                <label for="buscar-iglesia" class="form-label">Buscar iglesia</label>
+                <input id="buscar-iglesia" type="search" name="buscar" value="{{ $buscar }}" class="form-control" maxlength="100" placeholder="Nombre, código o localidad">
             </div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-sigem btn-sm w-100">
-                    <i class="bi bi-funnel me-1"></i> Filtrar
+            @if($esDistrital)
+                <div>
+                    <label for="filtro-circuito" class="form-label">Circuito</label>
+                    <select id="filtro-circuito" name="circuito_id" class="form-select">
+                        <option value="">Todos los circuitos</option>
+                        @foreach($circuitos as $circuito)
+                            <option value="{{ $circuito->id }}" @selected($circuitoId === $circuito->id)>
+                                {{ $circuito->nombre }}{{ $circuito->estado === 'inactivo' ? ' (inactivo)' : '' }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+            <div class="territorio-filter-actions">
+                <button type="submit" class="territorio-action territorio-action-primary">
+                    <i class="bi bi-search" aria-hidden="true"></i> Buscar
                 </button>
+                @if($hayFiltros)
+                    <a href="{{ route('iglesias.index') }}" class="territorio-action">Limpiar</a>
+                @endif
             </div>
         </form>
-    </div>
-</div>
+    @endunless
 
-<!-- Churches Grid -->
-<div class="row g-3">
-    @foreach($iglesias as $ig)
-    <div class="col-xl-4 col-md-6">
-        <div class="card h-100" style="transition: transform 0.2s, box-shadow 0.2s; cursor:pointer;" onclick="window.location='{{ route('iglesias.show', $ig) }}'">
-            <div class="card-body">
-                <div class="d-flex align-items-start gap-3 mb-3">
-                    <div style="width:46px; height:46px; border-radius:12px; background:linear-gradient(135deg, #1a3a5c, #2a5a8c); display:flex; align-items:center; justify-content:center; color:#fff; flex-shrink:0;">
-                        <i class="bi bi-building" style="font-size:1.25rem;"></i>
-                    </div>
-                    <div class="flex-grow-1 overflow-hidden">
-                        <h6 class="fw-bold mb-1 text-truncate" style="font-size:0.92rem;">{{ $ig->nombre }}</h6>
-                        <div style="font-size:0.75rem; color:#64748b;">
-                            <i class="bi bi-diagram-3 me-1"></i> {{ $ig->circuito->nombre ?? '--' }}
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row g-2 text-center py-2 mb-3 bg-light rounded" style="font-size:0.78rem;">
-                    <div class="col-6 border-end">
-                        <div class="fw-bold text-primary" style="font-size:1.1rem;">{{ $ig->miembros_activos_count }}</div>
-                        <div class="text-muted">Miembros Activos</div>
-                    </div>
-                    <div class="col-6">
-                        <div class="fw-bold text-dark" style="font-size:1.1rem;">{{ $ig->codigo }}</div>
-                        <div class="text-muted">Codigo Institucional</div>
-                    </div>
-                </div>
-
-                <div style="font-size:0.8rem; color:#64748b;" class="mb-1">
-                    <i class="bi bi-person me-1"></i> Pastor: <strong>{{ $ig->pastor_nombre ?? 'Por designar' }}</strong>
-                </div>
-                <div style="font-size:0.8rem; color:#64748b;">
-                    <i class="bi bi-geo-alt me-1"></i> Localidad: {{ $ig->localidad ?? 'Kollasuyo' }}
-                </div>
-            </div>
-            <div class="card-footer bg-white border-top-0 d-flex justify-content-between align-items-center pt-0 pb-3">
-                <span class="badge-status badge-{{ $ig->estado }}">{{ ucfirst($ig->estado) }}</span>
-                <span class="btn btn-sm btn-link text-primary p-0 text-decoration-none" style="font-size:0.8rem;">
-                    Ver ficha <i class="bi bi-arrow-right"></i>
-                </span>
-            </div>
+    @unless($usuario->isLocal())
+        <div class="territorio-results">
+            <h2>{{ $iglesias->total() }} {{ $iglesias->total() === 1 ? 'iglesia' : 'iglesias' }}</h2>
+            @if($circuitoSeleccionado)
+                <span>{{ $circuitoSeleccionado->nombre }}</span>
+            @endif
         </div>
-    </div>
-    @endforeach
-</div>
+    @endunless
 
-@if($iglesias->hasPages())
-<div class="mt-4">
-    {{ $iglesias->links() }}
+    <div class="territorio-grid">
+        @forelse($iglesias as $iglesia)
+            <article class="territorio-card">
+                <header class="territorio-card-heading">
+                    <span class="territorio-icon" aria-hidden="true"><i class="bi bi-building"></i></span>
+                    <div>
+                        <h2>{{ $iglesia->nombre }}</h2>
+                        <p>{{ $iglesia->circuito?->nombre ?? 'Sin circuito asignado' }}</p>
+                    </div>
+                </header>
+
+                <dl class="territorio-card-stats">
+                    <div><dt>Miembros activos</dt><dd>{{ $iglesia->miembros_activos_count }}</dd></div>
+                    <div><dt>Código</dt><dd>{{ $iglesia->codigo }}</dd></div>
+                </dl>
+
+                <dl class="territorio-card-data">
+                    <div><dt>Pastor local</dt><dd>{{ $iglesia->pastor_nombre ?: 'Sin designar' }}</dd></div>
+                    <div><dt>Localidad</dt><dd>{{ $iglesia->localidad ?: 'Sin registrar' }}</dd></div>
+                </dl>
+
+                <footer class="territorio-card-footer">
+                    <span class="territorio-status" data-estado="{{ $iglesia->estado }}">{{ ucfirst($iglesia->estado) }}</span>
+                    <a href="{{ route('iglesias.show', $iglesia) }}" class="territorio-action" aria-label="Ver ficha de {{ $iglesia->nombre }}">
+                        Ver ficha <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </footer>
+            </article>
+        @empty
+            <div class="territorio-empty">
+                <i class="bi bi-building" aria-hidden="true"></i>
+                @if($iglesias->total() > 0)
+                    <h2>Esta página no tiene iglesias</h2>
+                    <a href="{{ $iglesias->url(1) }}" class="territorio-action">Volver a la primera página</a>
+                @elseif($hayFiltros)
+                    <h2>No se encontraron iglesias</h2>
+                    <p>Prueba con otro nombre, código, localidad o circuito.</p>
+                    <a href="{{ route('iglesias.index') }}" class="territorio-action">Quitar filtros</a>
+                @else
+                    <h2>No hay iglesias disponibles</h2>
+                    <p>Las iglesias de tu ámbito aparecerán aquí.</p>
+                    @if($esDistrital)
+                        <a href="{{ route('iglesias.create') }}" class="territorio-action">Registrar iglesia</a>
+                    @endif
+                @endif
+            </div>
+        @endforelse
+    </div>
+
+    @if($iglesias->hasPages())
+        <div class="mt-4">{{ $iglesias->links() }}</div>
+    @endif
 </div>
-@endif
 @endsection

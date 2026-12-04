@@ -2,8 +2,11 @@
 @section('title', 'Reportes e indicadores')
 @section('page_title', 'Reportes e indicadores de membresía')
 @section('content')
-<p>Los reportes muestran cortes reales validados del ámbito autorizado. Los meses sin registro permanecen sin dato; una suma con cobertura parcial no representa un total completo.</p>
-<p class="small text-muted">La cobertura se calcula sobre {{ $iglesiasConsideradas }} iglesias: las activas actualmente y las inactivas con cortes reales validados en la gestión consultada. El cierre de una iglesia no elimina su historia. Este conjunto de consulta no reconstruye las fechas de apertura o cierre de cada mes.</p>
+<p>El reporte consulta {{ config('sigem.demo_mode') ? 'cortes simulados' : 'cortes reales validados' }} del ámbito autorizado. Los meses sin registro permanecen sin dato.</p>
+<details class="k-module-details mb-3">
+    <summary>Cómo se calcula la cobertura</summary>
+    <p class="mb-0">Se consideran {{ $iglesiasConsideradas }} iglesias: las activas y las inactivas con cortes del año consultado. Con cobertura parcial se suman solo los registros disponibles.</p>
+</details>
 <div class="card mb-4">
     <div class="card-body">
         <form method="GET" class="row g-2 align-items-end">
@@ -71,6 +74,7 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    if (typeof Chart !== 'function') return;
     new Chart(document.getElementById('serieAnual'), {
         type: 'line',
         data: {

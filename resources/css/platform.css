@@ -1,0 +1,173 @@
+.app-wrapper .app-main {
+    --k-ink: #132c45;
+    --k-muted: #496176;
+    --k-teal: #08756e;
+    --k-line: #cedce7;
+    color: var(--k-ink);
+    background: #f0f4f8;
+}
+
+.app-main .app-content-header h1 {
+    color: var(--k-ink);
+    font-size: clamp(1.26rem, 2vw, 1.65rem);
+    font-weight: 800;
+    line-height: 1.24;
+}
+
+.app-main .app-content .container-fluid {
+    padding-bottom: 1rem;
+}
+
+.app-main .app-content :where(.text-muted, .text-secondary) {
+    color: var(--k-muted) !important;
+}
+
+.app-main .app-content .card {
+    border: 1px solid var(--k-line);
+    box-shadow: 0 3px 12px rgb(19 44 69 / 5%);
+}
+
+.app-main .app-content .card-header {
+    color: var(--k-ink);
+    background: #f4f8fb;
+    border-bottom: 1px solid var(--k-line);
+    font-weight: 750;
+}
+
+.app-main .app-content .table {
+    --bs-table-color: #18334d;
+    --bs-table-hover-color: #102b44;
+    --bs-table-hover-bg: #eaf4f8;
+}
+
+.app-main .app-content .table thead th {
+    color: #253d55;
+    background: #e9f1f7;
+    border-bottom: 1px solid #c5d6e3;
+}
+
+.app-main .app-content .table tbody tr > * {
+    border-bottom-color: #dae5ee;
+}
+
+.app-main .app-content :is(.form-control, .form-select) {
+    min-height: 2.625rem;
+    color: #193750;
+    border-color: #91a8bc;
+}
+
+.app-main .app-content .form-control::placeholder {
+    color: #526a80;
+}
+
+.app-main .app-content :is(.btn, .form-select, .form-control, a, summary):focus-visible,
+.app-header .nav-link:focus-visible,
+.app-sidebar .nav-link:focus-visible {
+    outline: 3px solid #07766f;
+    outline-offset: 3px;
+}
+
+.app-sidebar .nav-link:focus-visible {
+    outline-color: #f7d375;
+    outline-offset: -2px;
+}
+
+.app-main .app-content .btn-outline-primary {
+    --bs-btn-color: #134b75;
+    --bs-btn-border-color: #3b6889;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #134b75;
+    --bs-btn-hover-border-color: #134b75;
+}
+
+.app-main .app-content .btn-outline-success {
+    --bs-btn-color: #08645c;
+    --bs-btn-border-color: #167569;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #08645c;
+    --bs-btn-hover-border-color: #08645c;
+}
+
+.app-main .app-content .btn-outline-secondary {
+    --bs-btn-color: #3d5266;
+    --bs-btn-border-color: #667d91;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #3d5266;
+    --bs-btn-hover-border-color: #3d5266;
+}
+
+.app-main .app-content .btn i {
+    line-height: 1;
+}
+
+.app-main .app-content .callout-didactic {
+    background: linear-gradient(110deg, #e2f1f2, #f7fafc);
+    border-color: #b6d2d7;
+    color: #18334d;
+}
+
+.app-main .app-content .k-table-link {
+    color: #145275;
+    text-decoration: underline;
+    text-underline-offset: .16em;
+}
+
+.k-demo-banner {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: .7rem 1rem;
+    margin-bottom: .9rem;
+    border-radius: .65rem;
+    border: 1px solid #e0be7b;
+    background: #fff3d8;
+    color: #693e13;
+}
+
+.k-demo-banner strong {
+    display: inline-block;
+    margin-inline-end: .5rem;
+}
+
+.k-module-details {
+    padding: .75rem 1rem;
+    background: #fff;
+    border: 1px solid var(--k-line);
+    border-radius: .65rem;
+}
+
+.k-module-details summary {
+    color: #14526e;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.k-module-details[open] summary {
+    margin-bottom: .55rem;
+}
+
+.app-main .app-content .k-module-intro {
+    background: linear-gradient(115deg, #e2f2f3, #f9fcfd 70%);
+    border-color: #bbd6dc;
+}
+
+.k-module-intro-icon {
+    display: grid;
+    flex: 0 0 2.75rem;
+    min-height: 2.75rem;
+    place-items: center;
+    color: white;
+    background: #14556d;
+    border-radius: .65rem;
+}
+
+@media (max-width: 575.98px) {
+    .app-main .app-content-header .breadcrumb {
+        margin-top: .4rem;
+        font-size: .8rem;
+    }
+
+    .app-main .app-content .container-fluid {
+        padding-inline: .8rem;
+    }
+}

@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-bs-theme="light" data-lte-color-mode="off">
 <head>
     <meta charset="utf-8">
+    <meta name="color-scheme" content="only light">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Plataforma Kollasuyo') - Administración de membresías</title>
@@ -32,6 +33,7 @@
 
     <style>
         :root {
+            color-scheme: only light;
             --sigem-primary: #1a3a5c;
             --sigem-primary-light: #2b5b8e;
             --sigem-primary-dark: #0c1d30;
@@ -216,12 +218,6 @@
         /* Content Header & Breadcrumbs */
         .app-content-header {
             padding: 1.25rem 0.5rem 0.75rem;
-        }
-
-        .app-content-header h3 {
-            font-size: 1.38rem;
-            font-weight: 800;
-            color: #0f172a;
         }
 
         .breadcrumb {
@@ -818,7 +814,7 @@
                 <div class="container-fluid">
                     <div class="row align-items-center">
                         <div class="col-sm-6">
-                            <h3 class="mb-0">@yield('page_title', 'Plataforma Kollasuyo')</h3>
+                            <h1 class="mb-0">@yield('page_title', 'Plataforma Kollasuyo')</h1>
                         </div>
                         <div class="col-sm-6">
                             <ol class="breadcrumb float-sm-end mb-0">
@@ -832,6 +828,13 @@
 
             <div class="app-content">
                 <div class="container-fluid">
+                    @if(config('sigem.demo_mode'))
+                        <div class="k-demo-banner" role="note">
+                            <i class="bi bi-beaker-fill" aria-hidden="true"></i>
+                            <div><strong>Entorno de demostración</strong><span>Los registros y resultados de esta instancia son simulados.</span></div>
+                        </div>
+                    @endif
+
                     @if(session('success'))
                     <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 mb-3 rounded-3 shadow-sm border-0" role="alert">
                         <i class="bi bi-check-circle-fill fs-5"></i>

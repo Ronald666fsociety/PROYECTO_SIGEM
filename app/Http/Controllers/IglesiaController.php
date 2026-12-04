@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class IglesiaController extends Controller
@@ -17,23 +18,34 @@ class IglesiaController extends Controller
     {
         $user = $request->user();
         $query = Iglesia::with('circuito')->withCount('miembrosActivos');
+        $buscar = $request->query('buscar');
+        $buscar = is_string($buscar) ? Str::substr(trim($buscar), 0, 100) : '';
+        $circuitoId = false;
+        $circuitos = collect();
 
         if ($user->isLocal()) {
             $query->where('id', $user->iglesia_id);
-            $circuitos = Circuito::where('id', $user->circuito_id)->get();
         } elseif ($user->isCircuito()) {
             $query->where('circuito_id', $user->circuito_id);
-            $circuitos = Circuito::where('id', $user->circuito_id)->get();
         } else {
-            if ($request->filled('circuito_id')) {
-                $query->where('circuito_id', $request->circuito_id);
+            $circuitos = Circuito::orderBy('nombre')->get();
+            $circuitoId = filter_var($request->query('circuito_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($circuitoId !== false) {
+                $query->where('circuito_id', $circuitoId);
             }
-            $circuitos = Circuito::where('estado', 'activo')->orderBy('nombre')->get();
         }
 
-        $iglesias = $query->orderBy('nombre')->paginate(24);
+        if ($buscar !== '') {
+            $query->where(function ($query) use ($buscar): void {
+                $query->whereLike('nombre', "%{$buscar}%")
+                    ->orWhereLike('codigo', "%{$buscar}%")
+                    ->orWhereLike('localidad', "%{$buscar}%");
+            });
+        }
 
-        return view('iglesias.index', compact('iglesias', 'circuitos'));
+        $iglesias = $query->orderBy('nombre')->orderBy('id')->paginate(24)->withQueryString();
+
+        return view('iglesias.index', compact('iglesias', 'circuitos', 'buscar', 'circuitoId'));
     }
 
     public function create(): View
@@ -72,7 +84,7 @@ class IglesiaController extends Controller
             ->get();
 
         $conteos = $iglesia->conteos()
-            ->validadosReales()
+            ->validadosDelEntorno()
             ->orderBy('anio', 'desc')
             ->orderBy('mes', 'desc')
             ->limit(12)

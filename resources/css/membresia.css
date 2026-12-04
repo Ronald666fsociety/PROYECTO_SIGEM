@@ -1,0 +1,139 @@
+.registro-membresia-filtros {
+    margin-block-end: 1.25rem;
+}
+
+.registro-membresia-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    align-items: end;
+    gap: 0.75rem;
+}
+
+.registro-membresia-form .form-label {
+    margin-block-end: 0.3rem;
+    font-weight: 600;
+}
+
+.registro-membresia .registro-membresia-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.85rem 1.25rem;
+}
+
+.registro-membresia-resumen {
+    color: #56677c;
+    font-size: 0.88rem;
+}
+
+.registro-membresia-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.registro-membresia-tabla {
+    vertical-align: middle;
+}
+
+.registro-membresia-tabla tbody tr:nth-child(even) td {
+    background-color: #f7f9fc;
+}
+
+.registro-membresia-tabla .registro-membresia-numero {
+    color: #4c6077;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.registro-membresia-nombre a {
+    color: #1a3a5c;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.registro-membresia-nombre a:hover,
+.registro-membresia-nombre a:focus-visible {
+    text-decoration: underline;
+}
+
+.registro-membresia-acciones-fila .registro-membresia-acciones {
+    flex-wrap: nowrap;
+}
+
+.registro-membresia-etiqueta {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    .registro-membresia-cabecera .registro-membresia-acciones {
+        width: 100%;
+    }
+
+    .registro-membresia-tabla thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .registro-membresia-tabla,
+    .registro-membresia-tabla tbody {
+        display: block;
+    }
+
+    .registro-membresia-tabla .registro-membresia-miembro {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 0.5rem 0.85rem;
+        padding: 0.85rem 1rem;
+        border-top: 1px solid #dbe4ef;
+    }
+
+    .registro-membresia-tabla .registro-membresia-miembro:nth-child(even) {
+        background: #f7f9fc;
+    }
+
+    .registro-membresia-tabla .registro-membresia-miembro td {
+        display: block;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        overflow-wrap: anywhere;
+    }
+
+    .registro-membresia-miembro .registro-membresia-numero {
+        grid-area: 1 / 1;
+        justify-self: start;
+        padding-inline: 0.45rem;
+        border-radius: 0.35rem;
+        background: #e9f0f8;
+        font-weight: 700;
+    }
+
+    .registro-membresia-miembro .registro-membresia-nombre {
+        grid-area: 2 / 1 / 3 / -1;
+    }
+
+    .registro-membresia-acciones-fila {
+        grid-column: 1 / -1;
+    }
+
+    .registro-membresia-acciones-fila .btn {
+        min-width: 2.45rem;
+        min-height: 2.45rem;
+        display: inline-grid;
+        place-items: center;
+    }
+
+    .registro-membresia-etiqueta {
+        display: block;
+        color: #506278;
+        font-weight: 600;
+        font-size: 0.75rem;
+    }
+}

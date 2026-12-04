@@ -5,8 +5,8 @@
 <div class="callout-didactic">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div>
-            <h6 class="fw-bold mb-1"><i class="bi bi-envelope-paper-fill text-primary me-1"></i> Comunicados oficiales y notas con firmas</h6>
-            <p class="text-muted small mb-0">Consulta de circulares institucionales y evidencia gráfica de notas firmadas según el ámbito autorizado.</p>
+            <h2 class="h6 fw-bold mb-1"><i class="bi bi-envelope-paper-fill text-primary me-1" aria-hidden="true"></i> Bandeja de circulares</h2>
+            <p class="text-muted small mb-0">Abre el asunto para leer la circular y consultar sus adjuntos.</p>
         </div>
         @if(auth()->user()->puedePublicarCirculares())
             <a href="{{ route('comunicaciones.create') }}" class="btn btn-sigem"><i class="bi bi-pencil-square"></i> Publicar circular</a>
@@ -21,14 +21,17 @@
             <thead><tr><th>Fecha</th><th>Remitente</th><th>Asunto</th><th>Destino</th><th>Prioridad</th></tr></thead>
             <tbody>
                 @forelse($recibidas as $mensaje)
-                <tr class="{{ $mensaje->leida_por_usuario ? '' : 'table-primary' }}" role="button" onclick="window.location='{{ route('comunicaciones.show', $mensaje) }}'">
+                <tr class="{{ $mensaje->leida_por_usuario ? '' : 'table-primary' }}">
                     <td class="text-nowrap">{{ $mensaje->fecha_envio->format('d/m/Y H:i') }}</td>
                     <td class="fw-medium">{{ $mensaje->remitente->name }}</td>
                     <td>
-                        <strong>{{ $mensaje->titulo }}</strong>
+                        <a class="k-table-link fw-bold" href="{{ route('comunicaciones.show', $mensaje) }}">{{ $mensaje->titulo }}</a>
+                        @unless($mensaje->leida_por_usuario)
+                            <span class="badge bg-primary ms-1">Sin leer</span>
+                        @endunless
                         @if($mensaje->tiene_imagen)
-                            <span class="badge text-bg-warning ms-1" title="Contiene imagen de nota firmada">
-                                <i class="bi bi-file-earmark-image"></i> Nota firmada
+                            <span class="badge text-bg-warning ms-1" title="Contiene una imagen adjunta">
+                                <i class="bi bi-file-earmark-image" aria-hidden="true"></i> Imagen adjunta
                             </span>
                         @endif
                         <br><small class="text-muted">{{ ucfirst($mensaje->tipo) }}</small>
@@ -57,8 +60,8 @@
                     <td>
                         <strong>{{ $mensaje->titulo }}</strong>
                         @if($mensaje->tiene_imagen)
-                            <span class="badge text-bg-warning ms-1" title="Contiene imagen de nota firmada">
-                                <i class="bi bi-file-earmark-image"></i> Nota firmada
+                            <span class="badge text-bg-warning ms-1" title="Contiene una imagen adjunta">
+                                <i class="bi bi-file-earmark-image" aria-hidden="true"></i> Imagen adjunta
                             </span>
                         @endif
                         <br><small class="text-muted">{{ ucfirst($mensaje->tipo) }}</small>

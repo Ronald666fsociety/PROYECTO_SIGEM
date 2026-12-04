@@ -1,0 +1,396 @@
+.territorio {
+    --territorio-ink: #14283f;
+    --territorio-muted: #486174;
+    --territorio-line: #dbe5ed;
+    --territorio-primary: #1d557c;
+    --territorio-primary-dark: #153f5d;
+    --territorio-soft: #eef5fa;
+    color: var(--territorio-ink);
+    display: grid;
+    gap: 1rem;
+}
+
+.territorio-toolbar,
+.territorio-results,
+.territorio-card-footer,
+.territorio-profile-actions,
+.territorio-filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .65rem;
+}
+
+.territorio-toolbar,
+.territorio-card-footer {
+    justify-content: space-between;
+}
+
+.territorio-nav {
+    background: #fff;
+    border: 1px solid var(--territorio-line);
+    border-radius: .75rem;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: .2rem;
+    padding: .25rem;
+}
+
+.territorio .territorio-nav a,
+.territorio .territorio-action {
+    align-items: center;
+    border-radius: .55rem;
+    color: var(--territorio-primary-dark);
+    display: inline-flex;
+    font-size: .875rem;
+    font-weight: 700;
+    gap: .45rem;
+    justify-content: center;
+    line-height: 1.25;
+    min-height: 2.625rem;
+    padding: .55rem .85rem;
+    text-align: center;
+    text-decoration: none;
+}
+
+.territorio .territorio-action {
+    background: #fff;
+    border: 1px solid var(--territorio-line);
+}
+
+.territorio .territorio-action:hover,
+.territorio .territorio-nav a:hover {
+    background: var(--territorio-soft);
+    color: var(--territorio-primary-dark);
+}
+
+.territorio .territorio-action-primary,
+.territorio .territorio-nav a[aria-current='page'] {
+    background: var(--territorio-primary);
+    border-color: var(--territorio-primary);
+    color: #fff;
+}
+
+.territorio .territorio-action-primary:hover,
+.territorio .territorio-nav a[aria-current='page']:hover {
+    background: var(--territorio-primary-dark);
+    color: #fff;
+}
+
+.territorio :is(a, button, input, select, summary):focus-visible {
+    outline: 3px solid #0967a0;
+    outline-offset: 3px;
+}
+
+.territorio-filters,
+.territorio-card,
+.territorio-empty {
+    background: #fff;
+    border: 1px solid var(--territorio-line);
+    border-radius: .875rem;
+    box-shadow: 0 2px 8px #14283f0a;
+    padding: clamp(1rem, 2vw, 1.4rem);
+}
+
+.territorio-filters {
+    align-items: end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .9rem;
+}
+
+.territorio-filters > div {
+    min-width: 0;
+}
+
+.territorio-search {
+    flex: 1 1 16rem;
+    max-width: 33rem;
+}
+
+.territorio-filters label {
+    color: var(--territorio-ink);
+    font-size: .875rem;
+    font-weight: 700;
+}
+
+.territorio-filters :is(input, select) {
+    border-color: #a9bece;
+    min-height: 2.625rem;
+}
+
+.territorio-results {
+    align-items: baseline;
+}
+
+.territorio-results h2,
+.territorio-detail h2,
+.territorio-card-heading h2,
+.territorio-empty h2 {
+    color: var(--territorio-ink);
+    font-size: 1rem;
+    font-weight: 750;
+    line-height: 1.35;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.territorio-results span,
+.territorio-card-heading p,
+.territorio-card-description,
+.territorio-note,
+.territorio-message {
+    color: var(--territorio-muted);
+    font-size: .875rem;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.territorio-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
+
+.territorio-grid-circuitos {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+}
+
+.territorio-card {
+    display: flex;
+    flex-direction: column;
+    gap: .9rem;
+    min-width: 0;
+}
+
+.territorio-card-heading {
+    align-items: start;
+    display: flex;
+    gap: .75rem;
+}
+
+.territorio-card-heading > div {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.territorio-card-heading p {
+    margin-top: .2rem;
+}
+
+.territorio-icon {
+    align-items: center;
+    background: #e1eef8;
+    border-radius: .65rem;
+    color: var(--territorio-primary-dark);
+    display: inline-flex;
+    flex: 0 0 2.65rem;
+    font-size: 1.2rem;
+    height: 2.65rem;
+    justify-content: center;
+}
+
+.territorio-icon-circuito {
+    background: #e1f3ee;
+    color: #125c4b;
+}
+
+.territorio-status {
+    align-self: center;
+    background: #f1f3f6;
+    border: 1px solid #dbe1e8;
+    border-radius: 1rem;
+    color: #39485b;
+    display: inline-flex;
+    font-size: .775rem;
+    font-weight: 700;
+    padding: .25rem .55rem;
+}
+
+.territorio-status[data-estado='activo'] {
+    background: #e5f5ed;
+    border-color: #bbe2ce;
+    color: #136346;
+}
+
+.territorio-card-stats {
+    background: var(--territorio-soft);
+    border-radius: .6rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+}
+
+.territorio-card-stats > div {
+    min-width: 0;
+    padding: .65rem .75rem;
+}
+
+.territorio-card-stats > div:nth-child(even) {
+    border-inline-start: 1px solid var(--territorio-line);
+}
+
+.territorio-card-stats dt,
+.territorio-card-data dt {
+    color: var(--territorio-muted);
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.territorio-card-stats dd,
+.territorio-card-data dd {
+    color: var(--territorio-ink);
+    font-weight: 750;
+    margin: .15rem 0 0;
+    overflow-wrap: anywhere;
+}
+
+.territorio-card-stats dd {
+    font-size: 1.08rem;
+}
+
+.territorio-card-data {
+    display: grid;
+    gap: .3rem;
+    margin: 0;
+}
+
+.territorio-card-data > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3rem .55rem;
+    align-items: baseline;
+}
+
+.territorio-card-data dd {
+    font-size: .85rem;
+    margin: 0;
+}
+
+.territorio-card-footer {
+    border-top: 1px solid var(--territorio-line);
+    margin-top: auto;
+    padding-top: .75rem;
+}
+
+.territorio-empty {
+    align-items: center;
+    display: grid;
+    gap: .55rem;
+    grid-column: 1 / -1;
+    justify-items: center;
+    padding-block: 2.3rem;
+    text-align: center;
+}
+
+.territorio-empty > i {
+    color: var(--territorio-primary);
+    font-size: 1.5rem;
+}
+
+.territorio-empty p {
+    color: var(--territorio-muted);
+    margin: 0;
+}
+
+.territorio-profile .territorio-card-heading h2 {
+    font-size: clamp(1.1rem, 2vw, 1.5rem);
+}
+
+.territorio-profile-data {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.territorio-profile-data > div + div {
+    border-inline-start: 1px solid var(--territorio-line);
+}
+
+.territorio-detail-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: minmax(17rem, 2fr) minmax(0, 3fr);
+}
+
+.territorio-detail h2 i {
+    color: var(--territorio-primary);
+    margin-inline-end: .3rem;
+}
+
+.territorio-message {
+    background: var(--territorio-soft);
+    border-radius: .6rem;
+    padding: .9rem;
+}
+
+.territorio-table {
+    border-collapse: collapse;
+    font-size: .875rem;
+    width: 100%;
+}
+
+.territorio-table th,
+.territorio-table td {
+    border-bottom: 1px solid var(--territorio-line);
+    color: var(--territorio-ink);
+    padding: .55rem .65rem;
+}
+
+.territorio-table thead {
+    background: var(--territorio-soft);
+}
+
+.territorio-table tbody th {
+    font-weight: 500;
+}
+
+.territorio-table tr > :last-child {
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.territorio-chart {
+    height: 15rem;
+    min-width: 0;
+    position: relative;
+}
+
+.territorio-data-details summary {
+    color: var(--territorio-primary-dark);
+    cursor: pointer;
+    font-size: .875rem;
+    font-weight: 700;
+    padding-block: .35rem;
+}
+
+@media (max-width: 760px) {
+    .territorio-detail-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .territorio-profile-data {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .territorio-profile-data > div:nth-child(odd) {
+        border-inline-start: 0;
+    }
+
+    .territorio-profile-data > div:nth-child(n + 3) {
+        border-top: 1px solid var(--territorio-line);
+    }
+}
+
+@media (max-width: 480px) {
+    .territorio-filters > :not(.territorio-filter-actions) {
+        flex: 1 1 100%;
+    }
+
+    .territorio-filters input,
+    .territorio-filters select {
+        font-size: 1rem;
+    }
+
+    .territorio-card-heading:has(.territorio-status) {
+        flex-wrap: wrap;
+    }
+}

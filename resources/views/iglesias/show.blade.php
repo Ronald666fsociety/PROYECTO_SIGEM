@@ -1,158 +1,135 @@
 @extends('layouts.app')
 
 @section('title', $iglesia->nombre)
-@section('page_title', $iglesia->nombre)
+@section('page_title', 'Ficha de la iglesia')
 
 @section('content')
-<div class="d-flex align-items-center gap-2 mb-4">
-    <a href="{{ route('iglesias.index') }}" class="btn btn-sigem-outline btn-sm">
-        <i class="bi bi-arrow-left me-1"></i> Volver a Iglesias
-    </a>
-    @if(Auth::user()?->hasAccesoDistrito())
-        <a href="{{ route('iglesias.edit', $iglesia) }}" class="btn btn-sigem-outline btn-sm"><i class="bi bi-pencil me-1"></i> Editar iglesia</a>
-    @endif
-</div>
-
-<!-- Header Card -->
-<div class="card mb-4">
-    <div class="card-body">
-        <div class="d-flex align-items-center gap-3 mb-4">
-            <div style="width:60px; height:60px; border-radius:14px; background:linear-gradient(135deg, #1a3a5c, #2a5a8c); display:flex; align-items:center; justify-content:center; color:#fff;">
-                <i class="bi bi-building" style="font-size:1.6rem;"></i>
-            </div>
-            <div>
-                <h4 class="fw-bold mb-1">{{ $iglesia->nombre }}</h4>
-                <div class="d-flex gap-2 align-items-center">
-                    <span class="badge-status badge-{{ $iglesia->estado }}">{{ ucfirst($iglesia->estado) }}</span>
-                    <span class="badge" style="background:#e0f2fe; color:#0369a1;">{{ $iglesia->circuito->nombre ?? '--' }}</span>
-                    <span class="text-muted" style="font-size:0.82rem;">Codigo: {{ $iglesia->codigo }}</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="row g-3">
-            <div class="col-md-3 col-6">
-                <div class="p-3 border rounded text-center">
-                    <div class="fw-bold text-primary" style="font-size:1.5rem;">{{ $miembrosActivos }}</div>
-                    <div style="font-size:0.75rem; color:#64748b;">Membresia Activa</div>
-                </div>
-            </div>
-            <div class="col-md-3 col-6">
-                <div class="p-3 border rounded text-center">
-                    <div class="fw-bold text-dark" style="font-size:1.15rem;">{{ $iglesia->pastor_nombre ?? 'Por designar' }}</div>
-                    <div style="font-size:0.75rem; color:#64748b;">
-                        Pastor Asignado
-                        @if(Auth::user()?->hasAccesoDistrito())
-                            &bull; <a href="{{ route('usuarios.create') }}" class="text-primary text-decoration-none" title="Designar o reasignar pastor">Cambiar</a>
-                        @endif
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3 col-6">
-                <div class="p-3 border rounded text-center">
-                    <div class="fw-bold text-dark" style="font-size:1.2rem;">{{ $iglesia->localidad ?? 'Kollasuyo' }}</div>
-                    <div style="font-size:0.75rem; color:#64748b;">Localidad / Municipio</div>
-                </div>
-            </div>
-            <div class="col-md-3 col-6">
-                <div class="p-3 border rounded text-center">
-                    <div class="fw-bold text-dark" style="font-size:1.2rem;">{{ $iglesia->fecha_fundacion?->format('d/m/Y') ?? 'Sin registro' }}</div>
-                    <div style="font-size:0.75rem; color:#64748b;">Fundacion</div>
-                </div>
-            </div>
-        </div>
+<div class="territorio">
+    <div class="territorio-toolbar">
+        <a href="{{ route('iglesias.index') }}" class="territorio-action">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a iglesias
+        </a>
+        @if(Auth::user()->hasAccesoDistrito())
+            <a href="{{ route('iglesias.edit', $iglesia) }}" class="territorio-action territorio-action-primary">
+                <i class="bi bi-pencil" aria-hidden="true"></i> Editar iglesia
+            </a>
+        @endif
     </div>
-</div>
 
-<div class="row g-3 mb-4">
-    <!-- Category Breakdown Table -->
-    <div class="col-xl-5">
-        <div class="card h-100">
-            <div class="card-header">
-                <i class="bi bi-pie-chart-fill text-primary"></i>
-                Composicion de la Membresia
+    <section class="territorio-card territorio-profile" aria-labelledby="nombre-iglesia">
+        <header class="territorio-card-heading">
+            <span class="territorio-icon" aria-hidden="true"><i class="bi bi-building"></i></span>
+            <div>
+                <h2 id="nombre-iglesia">{{ $iglesia->nombre }}</h2>
+                <p>{{ $iglesia->circuito?->nombre ?? 'Sin circuito asignado' }} <span aria-hidden="true">·</span> {{ $iglesia->codigo }}</p>
             </div>
-            <div class="card-body p-0">
-                <table class="table mb-0">
-                    <thead>
-                        <tr>
-                            <th>Categoria</th>
-                            <th class="text-end">Cantidad</th>
-                        </tr>
-                    </thead>
+            <span class="territorio-status" data-estado="{{ $iglesia->estado }}">{{ ucfirst($iglesia->estado) }}</span>
+        </header>
+
+        <dl class="territorio-card-stats territorio-profile-data">
+            <div><dt>Miembros activos en el padrón</dt><dd>{{ $miembrosActivos }}</dd></div>
+            <div><dt>Pastor local</dt><dd>{{ $iglesia->pastor_nombre ?: 'Sin designar' }}</dd></div>
+            <div><dt>Localidad</dt><dd>{{ $iglesia->localidad ?: 'Sin registrar' }}</dd></div>
+            <div>
+                <dt>Fecha de fundación</dt>
+                <dd>
+                    @if($iglesia->fecha_fundacion)
+                        <time datetime="{{ $iglesia->fecha_fundacion->toDateString() }}">{{ $iglesia->fecha_fundacion->format('d/m/Y') }}</time>
+                    @else
+                        Sin registrar
+                    @endif
+                </dd>
+            </div>
+        </dl>
+
+        <div class="territorio-profile-actions">
+            <a href="{{ route('membresia.index', ['iglesia_id' => $iglesia->id, 'estado' => 'activo']) }}" class="territorio-action">
+                <i class="bi bi-people" aria-hidden="true"></i> Ver padrón activo
+            </a>
+            @if(Auth::user()->hasAccesoDistrito())
+                <a href="{{ route('usuarios.create') }}" class="territorio-action">
+                    <i class="bi bi-person-gear" aria-hidden="true"></i> Designar pastor
+                </a>
+            @endif
+        </div>
+    </section>
+
+    <div class="territorio-detail-grid">
+        <section class="territorio-card territorio-detail" aria-labelledby="categorias-iglesia">
+            <h2 id="categorias-iglesia"><i class="bi bi-people" aria-hidden="true"></i> Padrón activo por categoría</h2>
+            @if($miembrosPorCategoria->isEmpty())
+                <p class="territorio-message">Esta iglesia aún no tiene miembros activos en el padrón.</p>
+            @else
+                <table class="territorio-table" aria-labelledby="categorias-iglesia">
+                    <thead><tr><th scope="col">Categoría</th><th scope="col">Miembros</th></tr></thead>
                     <tbody>
-                        @forelse($miembrosPorCategoria as $cat)
-                        <tr>
-                            <td>{{ ucfirst(str_replace('_', ' ', $cat->categoria)) }}</td>
-                            <td class="text-end fw-bold">{{ $cat->total }}</td>
-                        </tr>
-                        @empty
-                        <tr><td colspan="2" class="text-center text-muted py-3">Sin datos registrados</td></tr>
-                        @endforelse
+                        @foreach($miembrosPorCategoria as $categoria)
+                            <tr><th scope="row">{{ ucfirst(str_replace('_', ' ', $categoria->categoria)) }}</th><td>{{ $categoria->total }}</td></tr>
+                        @endforeach
                     </tbody>
                 </table>
-            </div>
-        </div>
-    </div>
+            @endif
+        </section>
 
-    <!-- Recent Counts Chart -->
-    <div class="col-xl-7">
-        <div class="card h-100">
-            <div class="card-header">
-                <i class="bi bi-graph-up text-primary"></i>
-                Últimos cortes reales validados
-            </div>
-            <div class="card-body">
-                <p class="small text-muted">Membresía registrada en los últimos 12 cortes reales validados disponibles. No representa asistencia ni incluye borradores.</p>
-                <div style="height: 250px;">
-                    <canvas id="chartIglesia"></canvas>
+        <section class="territorio-card territorio-detail" aria-labelledby="cortes-iglesia">
+            <h2 id="cortes-iglesia"><i class="bi bi-graph-up" aria-hidden="true"></i> {{ config('sigem.demo_mode') ? 'Cortes mensuales de demostración' : 'Cortes mensuales validados' }}</h2>
+            @if($conteos->isEmpty())
+                <p class="territorio-message">{{ config('sigem.demo_mode') ? 'Todavía no hay cortes de prueba para esta iglesia.' : 'Todavía no hay cortes institucionales validados para esta iglesia.' }}</p>
+            @else
+                <p class="territorio-note">{{ config('sigem.demo_mode') ? 'Últimos cortes sintéticos de ejemplo (hasta 12).' : 'Últimos cortes de membresía institucional validados (hasta 12).' }}</p>
+                <div id="grafico-iglesia" class="territorio-chart" hidden>
+                    <canvas id="chartIglesia" role="img" aria-label="Evolución de la membresía registrada en los cortes mensuales. La tabla siguiente contiene los valores."></canvas>
                 </div>
-            </div>
-        </div>
+                <details id="datos-cortes-iglesia" class="territorio-data-details" open>
+                    <summary>Ver datos de los cortes</summary>
+                    <table class="territorio-table" aria-labelledby="cortes-iglesia">
+                        <thead><tr><th scope="col">Periodo</th><th scope="col">Miembros</th></tr></thead>
+                        <tbody>
+                            @foreach($conteos as $conteo)
+                                <tr><th scope="row">{{ $conteo->periodo }}</th><td>{{ $conteo->total_activos }}</td></tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </details>
+            @endif
+        </section>
     </div>
 </div>
 @endsection
 
-@push('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const ctx = document.getElementById('chartIglesia').getContext('2d');
-    const labels = [
-        @foreach($conteos as $c)
-            "{{ $c->periodo }}",
-        @endforeach
-    ];
-    const data = [
-        @foreach($conteos as $c)
-            {{ $c->total_activos }},
-        @endforeach
-    ];
+@if($conteos->isNotEmpty())
+    @push('scripts')
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                if (typeof Chart !== 'function') {
+                    return;
+                }
 
-    new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: labels,
-            datasets: [{
-                label: 'Membresia Activa',
-                data: data,
-                borderColor: '#1a3a5c',
-                backgroundColor: 'rgba(26, 58, 92, 0.08)',
-                borderWidth: 2,
-                fill: true,
-                pointRadius: 3,
-                tension: 0.3,
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-                x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 } } },
-                y: { grid: { color: '#f1f5f9' }, ticks: { font: { family: 'Inter', size: 10 } } }
-            }
-        }
-    });
-});
-</script>
-@endpush
+                document.getElementById('grafico-iglesia').hidden = false;
+                new Chart(document.getElementById('chartIglesia'), {
+                    type: 'line',
+                    data: {
+                        labels: @js($conteos->pluck('periodo')),
+                        datasets: [{
+                            label: 'Miembros registrados',
+                            data: @js($conteos->pluck('total_activos')),
+                            borderColor: '#1d557c',
+                            backgroundColor: '#e3eff7',
+                            borderWidth: 2,
+                            pointRadius: 4,
+                            fill: true,
+                        }],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+                    },
+                });
+                document.getElementById('datos-cortes-iglesia').open = false;
+            });
+        </script>
+    @endpush
+@endif

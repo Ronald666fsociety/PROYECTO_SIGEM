@@ -1,150 +1,165 @@
 @extends('layouts.app')
 
-@section('title', 'Membresia')
-@section('page_title', 'Registro General de Membresia')
+@section('title', 'Membresía distrital')
+@section('page_title', 'Registro general de membresía')
 
 @section('content')
-<!-- Filter & Actions Bar -->
-<div class="card card-outline card-primary mb-4">
-    <div class="card-body">
-        <form method="GET" action="{{ route('membresia.index') }}" class="row g-2 align-items-end">
-            <div class="col-md-3">
-                <label class="form-label fw-semibold" style="font-size:0.8rem;">Buscar</label>
-                <input type="text" name="buscar" class="form-control form-control-sm" placeholder="Nombre, apellido o CI..." value="{{ request('buscar') }}">
-            </div>
-            @if(!auth()->user()->isLocal())
-            <div class="col-md-3">
-                <label class="form-label fw-semibold" style="font-size:0.8rem;">
-                    {{ auth()->user()->isCircuito() ? 'Iglesia del Circuito' : 'Iglesia' }}
-                </label>
-                <select name="iglesia_id" class="form-select form-select-sm">
-                    <option value="">Todas las iglesias</option>
-                    @foreach($iglesias as $ig)
-                        <option value="{{ $ig->id }}" {{ request('iglesia_id') == $ig->id ? 'selected' : '' }}>{{ $ig->nombre }}</option>
-                    @endforeach
-                </select>
-            </div>
-            @endif
-            <div class="col-md-2">
-                <label class="form-label fw-semibold" style="font-size:0.8rem;">Categoria</label>
-                <select name="categoria" class="form-select form-select-sm">
-                    <option value="">Todas</option>
-                    <option value="miembro_pleno" {{ request('categoria') == 'miembro_pleno' ? 'selected' : '' }}>Miembros Plenos</option>
-                    <option value="miembro_preparatorio" {{ request('categoria') == 'miembro_preparatorio' ? 'selected' : '' }}>Preparatorios</option>
-                    <option value="simpatizante" {{ request('categoria') == 'simpatizante' ? 'selected' : '' }}>Simpatizantes</option>
-                    <option value="nino" {{ request('categoria') == 'nino' ? 'selected' : '' }}>Niños/as</option>
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label fw-semibold" style="font-size:0.8rem;">Estado</label>
-                <select name="estado" class="form-select form-select-sm">
-                    <option value="">Todos</option>
-                    <option value="activo" {{ request('estado') == 'activo' ? 'selected' : '' }}>Activo</option>
-                    <option value="inactivo" {{ request('estado') == 'inactivo' ? 'selected' : '' }}>Inactivo</option>
-                    <option value="transferido" {{ request('estado') == 'transferido' ? 'selected' : '' }}>Transferido</option>
-                </select>
-            </div>
-            <div class="col-md-2 d-flex gap-2">
-                <button type="submit" class="btn btn-sigem btn-sm flex-grow-1">
-                    <i class="bi bi-search me-1"></i> Filtrar
-                </button>
-                @if(!auth()->user()->isCircuito())
-<a href="{{ route('membresia.create') }}" class="btn btn-success btn-sm" title="Registrar nuevo miembro">
-                    <i class="bi bi-plus-lg"></i>
-                </a>
-@endif
-            </div>
-        </form>
-    </div>
-</div>
+<div class="registro-membresia">
+    <section class="card registro-membresia-filtros" aria-labelledby="titulo-filtros">
+        <div class="card-body">
+            <h2 class="h6 fw-bold mb-3" id="titulo-filtros">Filtrar miembros</h2>
+            <form method="GET" action="{{ route('membresia.index') }}" class="registro-membresia-form">
+                <div>
+                    <label for="membresia-buscar" class="form-label">Buscar</label>
+                    <input id="membresia-buscar" type="search" name="buscar" class="form-control"
+                           placeholder="Nombre, apellido o CI" value="{{ $filtros['buscar'] ?? '' }}" maxlength="200">
+                </div>
+                @unless(auth()->user()->isLocal())
+                    <div>
+                        <label for="membresia-iglesia" class="form-label">{{ auth()->user()->isCircuito() ? 'Iglesia del circuito' : 'Iglesia' }}</label>
+                        <select id="membresia-iglesia" name="iglesia_id" class="form-select">
+                            <option value="">Todas las iglesias</option>
+                            @foreach($iglesias as $iglesia)
+                                <option value="{{ $iglesia->id }}" @selected(($filtros['iglesia_id'] ?? null) == $iglesia->id)>{{ $iglesia->nombre }}{{ $iglesia->localidad ? ' · '.$iglesia->localidad : '' }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endunless
+                <div>
+                    <label for="membresia-categoria" class="form-label">Categoría</label>
+                    <select id="membresia-categoria" name="categoria" class="form-select">
+                        <option value="">Todas</option>
+                        <option value="miembro_pleno" @selected(($filtros['categoria'] ?? '') === 'miembro_pleno')>Miembros plenos</option>
+                        <option value="miembro_preparatorio" @selected(($filtros['categoria'] ?? '') === 'miembro_preparatorio')>Preparatorios</option>
+                        <option value="simpatizante" @selected(($filtros['categoria'] ?? '') === 'simpatizante')>Simpatizantes</option>
+                        <option value="nino" @selected(($filtros['categoria'] ?? '') === 'nino')>Niños/as</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="membresia-estado" class="form-label">Estado</label>
+                    <select id="membresia-estado" name="estado" class="form-select">
+                        <option value="">Todos</option>
+                        <option value="activo" @selected(($filtros['estado'] ?? '') === 'activo')>Activo</option>
+                        <option value="inactivo" @selected(($filtros['estado'] ?? '') === 'inactivo')>Inactivo</option>
+                        <option value="transferido" @selected(($filtros['estado'] ?? '') === 'transferido')>Transferido</option>
+                        <option value="fallecido" @selected(($filtros['estado'] ?? '') === 'fallecido')>Fallecido</option>
+                    </select>
+                </div>
+                <div class="registro-membresia-acciones">
+                    <button type="submit" class="btn btn-sigem">
+                        <i class="bi bi-search me-1" aria-hidden="true"></i> Filtrar
+                    </button>
+                    @if($filtros)
+                        <a class="btn btn-outline-secondary" href="{{ route('membresia.index') }}">Limpiar</a>
+                    @endif
+                </div>
+            </form>
+        </div>
+    </section>
 
-<!-- Members Table -->
-<div class="card card-outline card-primary">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <span>
-            <i class="bi bi-people-fill text-primary"></i>
-            Listado de Miembros ({{ $miembros->total() }} registros)
-        </span>
-        @if(!auth()->user()->isCircuito())
-<a href="{{ route('membresia.create') }}" class="btn btn-sigem btn-sm">
-            <i class="bi bi-person-plus-fill me-1"></i> Nuevo Miembro
-        </a>
-@endif
-    </div>
-    <div class="card-body p-0">
+    <section class="card" aria-labelledby="titulo-listado">
+        <div class="card-header registro-membresia-cabecera">
+            <div>
+                <h2 id="titulo-listado" class="h6 fw-bold mb-1">Listado de miembros</h2>
+                @if($miembros->count())
+                    <p class="registro-membresia-resumen mb-0">Mostrando {{ $miembros->firstItem() }}–{{ $miembros->lastItem() }} de {{ $miembros->total() }} registros</p>
+                @else
+                    <p class="registro-membresia-resumen mb-0">{{ $miembros->total() }} registros</p>
+                @endif
+            </div>
+            <div class="registro-membresia-acciones">
+                <a href="{{ route('membresia.exportar', ['formato' => 'xlsx'] + $filtros) }}" class="btn btn-outline-success" title="Descargar todos los resultados filtrados en Excel">
+                    <i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i> Excel
+                </a>
+                <a href="{{ route('membresia.exportar', ['formato' => 'pdf'] + $filtros) }}" class="btn btn-outline-danger" title="Descargar todos los resultados filtrados en PDF">
+                    <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i> PDF
+                </a>
+                <a href="{{ route('membresia.exportar', ['formato' => 'imprimir'] + $filtros) }}" class="btn btn-outline-secondary" target="_blank" rel="noopener" title="Abrir la impresión de todos los resultados filtrados">
+                    <i class="bi bi-printer me-1" aria-hidden="true"></i> Imprimir
+                </a>
+                @if($puedeRegistrar)
+                    <a href="{{ route('membresia.create') }}" class="btn btn-sigem">
+                        <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Nuevo miembro
+                    </a>
+                @endif
+            </div>
+        </div>
         <div class="table-responsive">
-            <table class="table mb-0">
-                <thead>
-                    <tr>
-                        <th>Nombre Completo</th>
-                        <th>CI</th>
-                        <th>Iglesia</th>
-                        <th>Circuito</th>
-                        <th>Categoria</th>
-                        <th>Estado</th>
-                        <th>Acciones</th>
+            <table class="table registro-membresia-tabla mb-0" role="table" aria-labelledby="titulo-listado">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th role="columnheader" scope="col" class="registro-membresia-numero">N.º</th>
+                        <th role="columnheader" scope="col">Nombre completo</th>
+                        <th role="columnheader" scope="col">CI</th>
+                        <th role="columnheader" scope="col">Iglesia</th>
+                        <th role="columnheader" scope="col">Circuito</th>
+                        <th role="columnheader" scope="col">Categoría</th>
+                        <th role="columnheader" scope="col">Estado</th>
+                        <th role="columnheader" scope="col">Acciones</th>
                     </tr>
                 </thead>
-                <tbody>
-                    @forelse($miembros as $m)
-                    <tr>
-                        <td class="fw-semibold">
-                            <a href="{{ route('membresia.show', $m) }}" class="text-decoration-none text-dark">
-                                {{ $m->nombre_completo }}
-                            </a>
-                        </td>
-                        <td>{{ $m->ci ?? '--' }}</td>
-                        <td>{{ $m->iglesia->nombre ?? '--' }}</td>
-                        <td>
-                            <span class="badge bg-light text-dark border">
-                                {{ $m->iglesia->circuito->nombre ?? '--' }}
-                            </span>
-                        </td>
-                        <td>
-                            <span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:500;">
-                                {{ $m->categoria_display }}
-                            </span>
-                        </td>
-                        <td>
-                            <span class="badge-status badge-{{ $m->estado }}">
-                                {{ ucfirst($m->estado) }}
-                            </span>
-                        </td>
-                        <td>
-                            <div class="d-flex gap-1">
-                                <a href="{{ route('membresia.show', $m) }}" class="btn btn-sm btn-outline-secondary" title="Ver detalle">
-                                    <i class="bi bi-eye"></i>
-                                </a>
-                                @if(!auth()->user()->isCircuito())
-<a href="{{ route('membresia.edit', $m) }}" class="btn btn-sm btn-outline-primary" title="Editar">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-@endif
-                                @if(!auth()->user()->isCircuito())
-<form method="POST" action="{{ route('membresia.destroy', $m) }}" class="d-inline" onsubmit="return confirm('¿Confirma que desea dar de baja a este miembro?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Registrar baja institucional">
-                                        <i class="bi bi-trash"></i>
-                                    </button>
-                                </form>
-@endif
-                            </div>
-                        </td>
-                    </tr>
+                <tbody role="rowgroup">
+                    @forelse($miembros as $miembro)
+                        <tr role="row" class="registro-membresia-miembro">
+                            <td role="cell" class="registro-membresia-numero">{{ $miembros->firstItem() + $loop->index }}</td>
+                            <td role="cell" class="registro-membresia-nombre">
+                                <a href="{{ route('membresia.show', $miembro) }}">{{ $miembro->nombre_completo }}</a>
+                            </td>
+                            <td role="cell">
+                                <span class="registro-membresia-etiqueta" aria-hidden="true">CI</span>
+                                {{ $miembro->ci ?? '—' }}
+                            </td>
+                            <td role="cell">
+                                <span class="registro-membresia-etiqueta" aria-hidden="true">Iglesia</span>
+                                {{ $miembro->iglesia?->nombre ?? '—' }}
+                            </td>
+                            <td role="cell">
+                                <span class="registro-membresia-etiqueta" aria-hidden="true">Circuito</span>
+                                {{ $miembro->iglesia?->circuito?->nombre ?? '—' }}
+                            </td>
+                            <td role="cell">
+                                <span class="registro-membresia-etiqueta" aria-hidden="true">Categoría</span>
+                                {{ $miembro->categoria_display }}
+                            </td>
+                            <td role="cell">
+                                <span class="registro-membresia-etiqueta" aria-hidden="true">Estado</span>
+                                <span class="badge-status badge-{{ $miembro->estado }}">{{ ucfirst($miembro->estado) }}</span>
+                            </td>
+                            <td role="cell" class="registro-membresia-acciones-fila">
+                                <div class="registro-membresia-acciones">
+                                    <a href="{{ route('membresia.show', $miembro) }}" class="btn btn-sm btn-outline-secondary" title="Ver detalle" aria-label="Ver detalle de {{ $miembro->nombre_completo }}">
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                    </a>
+                                    @if($miembro->iglesia && auth()->user()->puedeRegistrarIglesia($miembro->iglesia))
+                                        <a href="{{ route('membresia.edit', $miembro) }}" class="btn btn-sm btn-outline-primary" title="Editar" aria-label="Editar a {{ $miembro->nombre_completo }}">
+                                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                                        </a>
+                                        <form method="POST" action="{{ route('membresia.destroy', $miembro) }}" onsubmit="return confirm('¿Confirma que desea dar de baja a este miembro?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Registrar baja institucional" aria-label="Registrar baja de {{ $miembro->nombre_completo }}">
+                                                <i class="bi bi-person-dash" aria-hidden="true"></i>
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
                     @empty
-                    <tr>
-                        <td colspan="7" class="text-center text-muted py-4">No se encontraron miembros con los filtros seleccionados.</td>
-                    </tr>
+                        <tr role="row">
+                            <td role="cell" colspan="8" class="text-center text-muted py-4">
+                                {{ $filtros ? 'No se encontraron miembros con los filtros seleccionados.' : 'No hay miembros registrados en tu ámbito.' }}
+                            </td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-    </div>
-    @if($miembros->hasPages())
-    <div class="card-footer bg-white border-0 py-3">
-        {{ $miembros->links() }}
-    </div>
-    @endif
+        @if($miembros->hasPages())
+            <div class="card-footer bg-white border-0 py-3">
+                {{ $miembros->links() }}
+            </div>
+        @endif
+    </section>
 </div>
 @endsection

@@ -37,6 +37,30 @@ class MonthlyReportsTest extends TestCase
         $this->actingAs($local)->get(route('reportes.index'))->assertOk()->assertViewHas('totalActual', null);
     }
 
+    public function test_demonstration_report_and_dashboard_use_only_validated_demo_counts(): void
+    {
+        config(['sigem.demo_mode' => true]);
+        $church = Iglesia::factory()->create();
+        $user = User::factory()->local()->create(['iglesia_id' => $church->id, 'circuito_id' => $church->circuito_id]);
+
+        foreach ([[1, 500, 'validado', false], [2, 33, 'validado', true], [3, 800, 'borrador', true]] as [$month, $total, $state, $demo]) {
+            ConteoMembresia::factory()->for($church, 'iglesia')->create([
+                'anio' => 2025,
+                'mes' => $month,
+                'total_activos' => $total,
+                'estado' => $state,
+                'es_sintetico' => $demo,
+            ]);
+        }
+
+        $this->actingAs($user)->get(route('dashboard'))->assertOk()
+            ->assertViewHas('totalActual', 33)
+            ->assertSee('Entorno de demostración');
+        $this->actingAs($user)->get(route('reportes.index'))->assertOk()
+            ->assertViewHas('anio', 2025)
+            ->assertViewHas('totalActual', 33);
+    }
+
     public function test_yearly_report_preserves_closed_church_history_in_totals_details_and_export(): void
     {
         $circuit = Circuito::factory()->create();

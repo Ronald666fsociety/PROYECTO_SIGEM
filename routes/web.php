@@ -25,6 +25,9 @@ Route::middleware(['auth:web', 'active', 'auth.session'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Membresia
+    Route::get('/membresia/exportar/{formato}', [MembresiaController::class, 'exportar'])
+        ->whereIn('formato', ['xlsx', 'pdf', 'imprimir'])
+        ->name('membresia.exportar');
     Route::resource('membresia', MembresiaController::class)->parameters([
         'membresia' => 'miembro',
     ]);

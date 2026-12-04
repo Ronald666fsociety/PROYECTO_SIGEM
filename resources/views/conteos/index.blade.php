@@ -5,7 +5,7 @@
 <div class="callout-didactic">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div>
-            <h6 class="fw-bold mb-1"><i class="bi bi-info-circle-fill text-primary me-1"></i> Compuerta de calidad de cortes mensuales</h6>
+            <h2 class="h6 fw-bold mb-1"><i class="bi bi-info-circle-fill text-primary me-1" aria-hidden="true"></i> Preparación de la serie mensual</h2>
             <p class="text-muted small mb-0">
                 Registros de tu ámbito autorizado. Los datos de prueba permanecen identificados; solo los cortes reales validados se utilizan para evaluar la precisión de Holt. La suficiencia para el pronóstico se determina con el protocolo temporal y la cobertura de la serie.
             </p>
@@ -57,8 +57,8 @@
     <div class="card-body">
         <form method="GET" class="row g-3 align-items-end">
             <div class="col-md-3">
-                <label class="form-label fw-semibold small">Año</label>
-                <select name="anio" class="form-select">
+                <label for="filtro-corte-anio" class="form-label fw-semibold small">Año</label>
+                <select id="filtro-corte-anio" name="anio" class="form-select">
                     <option value="">Todos</option>
                     @foreach($anios as $anio)
                         <option value="{{ $anio }}" @selected(request('anio') == $anio)>{{ $anio }}</option>
@@ -66,8 +66,8 @@
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label fw-semibold small">Estado</label>
-                <select name="estado" class="form-select">
+                <label for="filtro-corte-estado" class="form-label fw-semibold small">Estado</label>
+                <select id="filtro-corte-estado" name="estado" class="form-select">
                     <option value="">Todos</option>
                     @foreach(['borrador','validado','cerrado'] as $estado)
                         <option value="{{ $estado }}" @selected(request('estado') == $estado)>{{ ucfirst($estado) }}</option>
@@ -75,8 +75,8 @@
                 </select>
             </div>
             <div class="col-md-4">
-                <label class="form-label fw-semibold small">Iglesia</label>
-                <select name="iglesia_id" class="form-select">
+                <label for="filtro-corte-iglesia" class="form-label fw-semibold small">Iglesia</label>
+                <select id="filtro-corte-iglesia" name="iglesia_id" class="form-select">
                     <option value="">Mi ámbito</option>
                     @foreach($iglesias as $iglesia)
                         <option value="{{ $iglesia->id }}" @selected(request('iglesia_id') == $iglesia->id)>{{ $iglesia->nombre }}</option>
@@ -87,6 +87,9 @@
                 <button class="btn btn-sigem w-100"><i class="bi bi-search"></i> Consultar</button>
             </div>
         </form>
+        @if(request()->filled('anio') || request()->filled('estado') || request()->filled('iglesia_id'))
+            <a href="{{ route('conteos.index') }}" class="btn btn-sm btn-outline-secondary mt-3">Limpiar filtros</a>
+        @endif
     </div>
 </div>
 
