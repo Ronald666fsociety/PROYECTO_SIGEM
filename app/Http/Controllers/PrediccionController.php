@@ -51,6 +51,7 @@ class PrediccionController extends Controller
     {
         return ConteoMembresia::query()
             ->where('estado', 'validado')
+            ->when(config('sigem.demo_mode'), fn ($query) => $query->where('es_sintetico', true))
             ->select(
                 'anio',
                 'mes',

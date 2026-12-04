@@ -1,8 +1,10 @@
 *.log
 .DS_Store
 .env
-.env.backup
-.env.production
+/.env.*
+!/.env.example
+/CONTEOS_RECOPILADOS_*
+/plantilla_conteos_historicos_sigem*.csv
 .phpactor.json
 .phpunit.result.cache
 /.codex
@@ -15,6 +17,7 @@
 /auth.json
 /node_modules
 /public/build
+/public/movil/assets/*
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage

@@ -62,6 +62,11 @@ class ConteoMembresia extends Model
         return $query->where('estado', 'validado')->where('es_sintetico', false);
     }
 
+    public function scopeValidadosDelEntorno(Builder $query): Builder
+    {
+        return $query->where('estado', 'validado')->where('es_sintetico', (bool) config('sigem.demo_mode'));
+    }
+
     public function getPeriodoAttribute(): string
     {
         $meses = [

@@ -17,8 +17,16 @@ class SeedInitializationTest extends TestCase
     {
         $this->seed();
         $this->assertDatabaseCount('circuitos', 4);
-        $this->assertDatabaseHas('circuitos', ['codigo' => 'C-AMB', 'nombre' => 'Circuito Ambana']);
+        $this->assertDatabaseHas('circuitos', ['codigo' => 'C-AMB', 'nombre' => 'Circuito Ambañá']);
         $this->assertDatabaseCount('iglesias', 24);
+        $this->assertSame([
+            'C-AMB' => 7,
+            'C-CAR' => 6,
+            'C-ESC' => 5,
+            'C-PAC' => 6,
+        ], Circuito::query()->orderBy('codigo')->withCount('iglesias')->pluck('iglesias_count', 'codigo')->all());
+        $this->assertDatabaseHas('iglesias', ['codigo' => 'IG-001', 'nombre' => 'El Pescador', 'localidad' => 'Carabuco']);
+        $this->assertDatabaseHas('iglesias', ['codigo' => 'IG-018', 'nombre' => 'Misionero de Cristo', 'localidad' => 'Suncallo']);
         $this->assertDatabaseCount('conteos_membresia', 0);
         $this->assertDatabaseCount('miembros', 0);
     }
