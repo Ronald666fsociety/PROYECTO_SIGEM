@@ -21,7 +21,7 @@ class MobileDataController extends Controller
     public function resumen(Request $request): JsonResponse
     {
         $query = ConteoMembresia::query()->whereHas('iglesia', fn (Builder $q) => $request->user()->filtrarIglesias($q)->where('estado', 'activo'))
-            ->where('estado', 'validado')->where('es_sintetico', false);
+            ->validadosDelEntorno();
         $last = (clone $query)->orderByDesc('anio')->orderByDesc('mes')->first();
         $cut = $last ? (clone $query)->where('anio', $last->anio)->where('mes', $last->mes) : null;
 
@@ -30,7 +30,10 @@ class MobileDataController extends Controller
             'miembros_registrados' => $cut ? (int) (clone $cut)->sum('total_activos') : null,
             'iglesias_con_corte' => $cut ? (clone $cut)->distinct()->count('iglesia_id') : 0,
             'iglesias_del_ambito' => $request->user()->filtrarIglesias(Iglesia::query())->where('estado', 'activo')->count(),
-            'criterio' => 'Resumen actual de las iglesias activas del ámbito autorizado, con cortes reales validados. Un periodo sin registros se presenta sin dato; los históricos de iglesias inactivas se conservan en sus registros y reportes.',
+            'demostracion' => (bool) config('sigem.demo_mode'),
+            'criterio' => config('sigem.demo_mode')
+                ? 'Demostración con cortes simulados de las iglesias activas del ámbito autorizado.'
+                : 'Resumen de las iglesias activas del ámbito autorizado, con cortes reales validados. Un periodo sin registros se presenta sin dato.',
         ]]);
     }
 

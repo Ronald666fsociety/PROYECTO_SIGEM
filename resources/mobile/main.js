@@ -142,7 +142,7 @@ async function loadSummary() {
     target.append(
         stat('Miembros activos registrados', data.miembros_registrados === null ? 'Sin dato' : String(data.miembros_registrados), 'stat stat-navy'),
         stat('Iglesias con corte validado', `${data.iglesias_con_corte} / ${data.iglesias_del_ambito}`, 'stat stat-emerald'),
-        stat('Último periodo real validado', data.periodo || 'Sin cortes validados', 'stat wide'),
+        stat(data.demostracion ? 'Último periodo de demostración' : 'Último periodo real validado', data.periodo || 'Sin cortes validados', 'stat wide'),
         note,
     );
 }
@@ -150,6 +150,11 @@ async function loadSummary() {
 async function loadMembership(page = 1) {
     const result = await api(`conteos?page=${page}`); const target = $('membershipList'); target.replaceChildren();
     for (const row of result.data) {
+        const stateLabel = {
+            validado: row.es_sintetico ? 'Validado en demostración' : 'Validado institucional',
+            cerrado: 'Cerrado',
+            borrador: 'Borrador pendiente',
+        }[row.estado] || 'Estado sin clasificar';
         target.append(record(
             [
                 `${String(row.mes).padStart(2, '0')}/${row.anio} · ${churchName(row.iglesia_id)}`,
@@ -157,7 +162,7 @@ async function loadMembership(page = 1) {
                 row.es_sintetico ? 'Datos de prueba funcional' : `Fuente: ${row.fuente_datos || 'Sin identificar'}`,
             ],
             null,
-            [{ text: row.estado === 'validado' ? 'Validado institucional' : 'Borrador pendiente', type: row.estado === 'validado' ? 'pill-valid' : 'pill-evidence' }],
+            [{ text: stateLabel, type: row.estado === 'borrador' ? 'pill-evidence' : 'pill-valid' }],
         ));
     }
     if (!result.data.length) target.textContent = 'No hay cortes registrados en tu ámbito.';
